@@ -16,7 +16,8 @@ primary_region = "sin"
     VITE_AUTH0_AUDIENCE = "https://travel-planner-api-prod"
     # VITE_GOOGLE_MAPS_API_KEY is passed by the deploy job (.github/workflows/ci.yml) from a GitHub secret,
     # so the key is not in the repository. A deploy from a laptop without it shows the sample map.
-    # VITE_GOOGLE_MAP_ID = ""
+    # The Map ID (map style) of the production map; public like the key.
+    VITE_GOOGLE_MAP_ID = "4f9c735dc4fbde873783e206"
 
 # Not secret. The secrets (DATABASE_URL, DATABASE_URL_UNPOOLED, AUTH0_M2M_CLIENT_ID,
 # AUTH0_M2M_CLIENT_SECRET, GOOGLE_MAPS_API_KEY, OPENAI_API_KEY) are set with `fly secrets`. NODE_ENV is

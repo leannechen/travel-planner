@@ -23,7 +23,7 @@ import {
   type Todo,
   type Trip,
 } from "@travel-planner/shared";
-import { CalendarDays, ChevronDown, Eye, CircleHelp, Lock, Map as MapIcon, Plus, Settings, Share2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronDown, Eye, CircleHelp, Lock, Map as MapIcon, Plus, Settings, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { deleteDay, insertDay, reorderDays, restoreDay } from "./api";
 import { DayHeader, dayDragId, draggedDayId } from "./DayHeader";
@@ -623,10 +623,22 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
             {!phone && !viewer && (
               <>
                 <div className="add-day-head" style={{ gridColumn: 2 + lastPosition, gridRow: 1 }}>
-                  <button type="button" className="add-day" disabled={locked || full} title={full ? t("day.limit", { max: MAX_TRIP_DAYS }) : undefined} onClick={() => addDay(lastPosition + 1)}>
-                    <Plus size={14} aria-hidden="true" />
-                    {t("day.add")}
+                  {/* aria-disabled keeps it focusable: at 100 Days the reason can be read, and focus stays while a Day is added. */}
+                  <button
+                    type="button"
+                    className="ib add-day"
+                    aria-label={t("day.add")}
+                    aria-disabled={locked || full || undefined}
+                    aria-describedby={full ? `add-day-tip-${trip.id}` : undefined}
+                    onClick={() => {
+                      if (!locked && !full) addDay(lastPosition + 1);
+                    }}
+                  >
+                    <CalendarPlus size={18} aria-hidden="true" />
                   </button>
+                  <span id={`add-day-tip-${trip.id}`} className="add-day-tip" aria-hidden="true">
+                    {full ? t("day.limit", { max: MAX_TRIP_DAYS }) : t("day.add")}
+                  </span>
                 </div>
                 <div className="add-day-line" style={{ gridColumn: 2 + lastPosition, gridRow: "2 / 4" }} />
               </>

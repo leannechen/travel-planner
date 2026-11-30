@@ -62,7 +62,7 @@ All images in `png/` are exported at **2x** (twice the CSS pixel width and heigh
 | 08 | `png/08-event-panel-kinds-phone.png` | `source/08-event-panel-kinds-phone.dc.html` | 1710x1260 | Event panel by kind — phone bottom sheets |
 | 09 | `png/09-panel-switch-kind.png` | `source/09-panel-switch-kind.dc.html` | 1660x1040 | Switching kind — Attraction to Lodging, before and after (after state) |
 | 10 | `png/10-lodging-banner.png` | `source/10-lodging-banner.dc.html` | 1400x900 | Lodging banner in Day columns — 3 nights, Day 1 to Day 4 |
-| 11 | `png/11-day-header-menu.png` | `source/11-day-header-menu.dc.html` | 1180x1060 | Day header — handle, states, Day menu and Add Day (desktop) |
+| 11 | `png/11-day-header-menu.png` | `source/11-day-header-menu.dc.html` | 1180x1090 | Day header — handle, states, Day menu and Add Day (desktop) |
 | 12 | `png/12-day-drag.png` | `source/12-day-drag.dc.html` | 1440x900 | Dragging a Day — lifted Day, drop position, live renumbering |
 | 13 | `png/13-day-delete.png` | `source/13-day-delete.dc.html` | 1440x900 | Delete Day — confirmation and undo toast |
 | 14 | `png/14-day-menu-phone.png` | `source/14-day-menu-phone.dc.html` | 1330x930 | Day menu and delete confirmation — phone |

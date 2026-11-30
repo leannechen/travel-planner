@@ -2,7 +2,7 @@
    Desktop first; the phone layout is step 13. */
 :root {
   /* The column after the last Day, which holds Add Day. */
-  --add-day-w: 132px;
+  --add-day-w: 48px;
   /* The column of hour labels, which stays at the left edge. */
   --hours-w: 52px;
   /* A Day column is never narrower; the Days scroll sideways instead. */
@@ -784,47 +784,76 @@ a.logo:hover {
   border-top: 1px solid var(--border);
 }
 
-/* After the last Day: the one button that appends a Day. */
+/* After the last Day, a narrow rail whose header holds the one button that appends a Day. */
 .add-day-head {
   display: flex;
   align-items: center;
+  justify-content: center;
   height: 52px;
-  padding: 0 8px;
   border-bottom: 1px solid var(--border);
   border-left: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.add-day {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  height: 36px;
-  padding: 0;
-  border: 1px dashed var(--pri);
-  border-radius: var(--r-md);
+.add-day:hover:not([aria-disabled="true"]) {
   background: var(--pri-tint);
   color: var(--pri-ink);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
-.add-day:hover:not(:disabled) {
-  border-style: solid;
-  border-color: var(--pri-strong);
-  background: var(--pri-strong);
-  color: var(--onpri);
+.add-day[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
-.add-day:disabled {
+.add-day[aria-disabled="true"]:hover {
+  background: none;
+  color: var(--muted);
+}
+
+/* Only the icon fades, so the focus ring stays clear. */
+.add-day[aria-disabled="true"] svg {
   opacity: 0.45;
+}
+
+@media (pointer: coarse) {
+  .add-day {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* It opens toward the Days, so neither the grid's edge nor the side panel cuts it off. */
+.add-day-tip {
+  display: none;
+  position: absolute;
+  top: 46px;
+  right: 6px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  background: var(--text);
+  color: var(--surface);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.add-day:hover + .add-day-tip,
+.add-day:focus-visible + .add-day-tip {
+  display: block;
+}
+
+/* A dragged Day passes over the rail: no tooltip or hover tint there. */
+.days-grid:has(.day-head.dragging) .add-day-tip {
+  display: none;
+}
+
+.days-grid:has(.day-head.dragging) .add-day {
+  pointer-events: none;
 }
 
 .add-day-line {
   align-self: stretch;
   border-left: 1px solid var(--border);
+  background: var(--surface);
 }
 
 @media (min-width: 40.0625rem) {
@@ -832,7 +861,10 @@ a.logo:hover {
     position: sticky;
     z-index: 7;
     top: 0;
-    background: var(--surface);
+  }
+
+  .add-day-head:has(.add-day:hover, .add-day:focus-visible) {
+    z-index: 9;
   }
 }
 
@@ -4745,7 +4777,6 @@ gmp-advanced-marker:focus-within .map-pin .map-pin-label,
 /* A Trip whose session ended: shown, not editable. */
 .workspace.read-only .holding-add,
 .workspace.read-only .holding-action,
-.workspace.read-only .add-day-head,
 .workspace.read-only .day-head .ib {
   opacity: 0.45;
 }

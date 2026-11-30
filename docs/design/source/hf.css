@@ -384,14 +384,19 @@
 .stp.lg{width:100%;height:44px}
 .stp.lg button{width:56px}
 
-/* ---------- Add Day column after the last Day (issue 04) ---------- */
-.hf{--add-day-w:132px}
+/* ---------- Add Day: end rail after the last Day (issue 04) ----------
+   A narrow rail closes the Days grid. Its one control is an icon button (.ib) in the header row;
+   the .tip below it carries the text. */
+.hf{--add-day-w:48px}
 .add-day-col{width:var(--add-day-w);flex:none;border-left:1px solid var(--border);background:var(--surface)}
-.add-day-head{height:52px;display:flex;align-items:center;justify-content:center;padding:0 8px;border-bottom:1px solid var(--border)}
-.add-day{width:100%;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--pri);border-radius:var(--r-md);background:var(--pri-tint);color:var(--pri-ink);font-weight:700;font-size:13px;white-space:nowrap}
-.hf .add-day:hover,.hf .add-day.hov{background:var(--pri-strong);border-style:solid;border-color:var(--pri-strong);color:var(--onpri)}
-.add-day:focus-visible{outline:0;box-shadow:var(--focus)}
-.add-day.dis{opacity:.45;cursor:not-allowed;pointer-events:none}
+.add-day-head{position:relative;height:52px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--border)}
+.add-day{border:0;padding:0;background:transparent}
+.add-day svg{width:18px;height:18px}
+.hf .add-day:hover,.hf .add-day.hov{background:var(--pri-tint);color:var(--pri-ink)}
+.add-day:focus-visible,.add-day.foc{outline:0;box-shadow:var(--focus)}
+.hf .add-day.dis{cursor:not-allowed;background:transparent;color:var(--muted)}
+.add-day.dis svg{opacity:.45}
+.add-day-head .tip{top:46px;right:6px;left:auto}
 
 /* ---------- Day column width and header (issue 05) ----------
    A Day never gets narrower than --day-min. Days share the free width above it; below it the grid

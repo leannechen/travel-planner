@@ -79,7 +79,7 @@ Reported in production. A ticked item is designed; all ticked items below were b
 
 - [x] A desktop Day header is: drag handle, Day number, date, `⋯` menu. The per-Day "+" (add Event), the trash button and every "+" insert circle between Days are gone (#01, #11 already drew the header; now stated as the only one).
 - [x] Day menu: **Add Event** (new, first), Move earlier, Move later, Insert Day before, Insert Day after, Delete Day (#11 desktop, #14 phone sheet). Reason: a Day can still be inserted at any position (PRD §3.1), and keyboard, touch and screen-reader users keep a labelled way to add an Event. Zh: 新增事件、往前移、往後移、在前面插入一天、在後面插入一天、刪除這天.
-- [x] One **Add Day** button (`.add-day` in a `.add-day-col`, 132px) after the last Day (#11). Phone keeps the "+" at the end of the Day tabs. Zh: 新增一天.
+- [x] One **Add Day** control after the last Day (#11). Phone keeps the "+" at the end of the Day tabs. Zh: 新增一天. Its first design (a dashed button in a 132px column, built) was replaced on 2026-11-30, see below.
 
 ### 05 Day width and the drag handle
 
@@ -116,6 +116,11 @@ Reported in production. A ticked item is designed; all ticked items below were b
 - [x] The side panel lies over the right edge, below the top bar, 416px wide (`.panel-over`). Backlog, Day columns, Todos and top bar keep their size and place (#04, compare #01). Reason: a layout that reflows on every click makes the user lose the card they clicked.
 - [x] Covered Days stay reachable: the Days grid gets extra scroll room equal to the part the panel covers (416px minus the Todos column: 144px, or 360px with Todos collapsed, 416px for a Viewer), and the selected card scrolls sideways into the uncovered part, with 16px to spare. Closing the panel does not scroll back. Todos are covered while the panel is open.
 - [x] Expanded (dialog) and phone sheet are unchanged and add no scroll room. The Map View already floats the panel.
+
+### Add Day restyle (feedback on the built 04, 2026-11-30)
+
+- [x] Design: the dashed horizontal button and its 132px column become a 48px end rail (`--add-day-w`) with one 30px icon button (`.ib`, calendar-plus) in the header row; a tooltip below it carries "Add Day" / 新增一天, or the limit reason at 100 Days. Reason: it reads as a tool that closes the header row, not as a button standing among the columns, and 3 Days now fit at 1440px with both side panels open (#11, #49).
+- [x] Built in `apps/web`.
 
 ## Earlier list
 

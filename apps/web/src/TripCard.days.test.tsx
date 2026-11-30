@@ -179,10 +179,26 @@ describe("the Day header", () => {
 
   it("cannot add a Day to a Trip that has the most it may hold", async () => {
     setup(makeTrip({ days: Array.from({ length: 100 }, (_, i) => makeDay(i + 1, [])) }));
-    expect((screen.getByRole("button", { name: "Add Day" }) as HTMLButtonElement).disabled).toBe(true);
+    // Still focusable, so the reason can be read; pressing it does nothing.
+    const add = screen.getByRole("button", { name: "Add Day" });
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    expect((add as HTMLButtonElement).disabled).toBe(false);
+    expect(document.getElementById(add.getAttribute("aria-describedby")!)?.textContent).toBe("A Trip can have at most 100 Days.");
+    await userEvent.click(add);
+    expect(insertDay).not.toHaveBeenCalled();
     await userEvent.click(menuButton(1));
     expect(item("Insert Day after").disabled).toBe(true);
   }, 20000);
+
+  it("cannot add a Day to a read-only Trip, though the button keeps the focus", async () => {
+    setup(trip, (props) => <TripCard {...props} readOnly />);
+    const add = screen.getByRole("button", { name: "Add Day" }) as HTMLButtonElement;
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    expect(add.disabled).toBe(false);
+    await userEvent.click(add);
+    expect(document.activeElement).toBe(add);
+    expect(insertDay).not.toHaveBeenCalled();
+  });
 
   it("shows the inserted Day on a phone", async () => {
     setPhone(true);

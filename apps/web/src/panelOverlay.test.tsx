@@ -23,7 +23,7 @@ function Page({ card, panel, viewer = false, expanded = false, draft = 0, onFit,
         <div className="trip-layout" ref={stub(box(0, 1440))}>
           <div
             className="days-grid"
-            style={{ ["--hours-w" as string]: "52px", ["--add-day-w" as string]: "132px", ["--day-min" as string]: "200px", marginRight: covered?.overlap }}
+            style={{ ["--hours-w" as string]: "52px", ["--add-day-w" as string]: "48px", ["--day-min" as string]: "200px", marginRight: covered?.overlap }}
             ref={(element) => {
               // As the browser does, the grid is narrower by what it has given up.
               const given = () => parseFloat(element?.style.marginRight ?? "") || 0;
@@ -58,8 +58,8 @@ describe("what the side panel covers", () => {
     const fits: (number | undefined)[][] = [];
     const onFit = (overlap?: number, dayWidth?: number) => fits.push([overlap, dayWidth]);
     const { rerender, container } = render(<Page card={400} panel onFit={onFit} scrollBy={vi.fn()} />);
-    // (904 - 52 - 132) / 3, the same after the grid has given up the 144px
-    expect(fits.at(-1)).toEqual([144, 240]);
+    // (904 - 52 - 48) / 3, the same after the grid has given up the 144px
+    expect(fits.at(-1)).toEqual([144, 268]);
     expect((container.querySelector(".days-grid") as HTMLElement).style.marginRight).toBe("144px");
     expect(container.querySelector("main")!.style.getPropertyValue("--panel-top")).toBe("57px");
     rerender(<Page card={400} panel={false} onFit={onFit} scrollBy={vi.fn()} />);

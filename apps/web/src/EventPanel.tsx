@@ -30,6 +30,7 @@ import { transportKey } from "./kinds";
 import { useT } from "./preferences";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type MutableRefObject } from "react";
 import { useIsPhone } from "./phone";
+import { dayLabel, weekdayKey } from "./tripDates";
 import { KindDropdown } from "./KindDropdown";
 import { Archive, Ellipsis, ListEnd, LogIn, Maximize2, Minimize2, RotateCcw, Trash2, X } from "lucide-react";
 
@@ -311,12 +312,6 @@ export function EventPanel({
     const duration = fieldsDuration(current) ?? saved.current?.durationMinutes;
     const checkIn = kind === "lodging" && current.checkIn.trim() === "" && start !== undefined ? { checkIn: formatMinute(start) } : {};
     change({ kind, ...checkIn, ...(start !== undefined && duration !== undefined ? timeFields(start, duration) : {}) });
-    // On desktop only a Lodging shows the Day list, so a Day picked there must not be saved unseen
-    // after switching to another kind: go back to where the Event is.
-    if (!phone && kind !== "lodging") {
-      const place = saved.current ? placeOf(saved.current) : original.dayId;
-      if (latest.current.dayId !== place) changePlace(place);
-    }
   }
 
   // Moving between a Day and a holding area keeps the same duration: a Transport event is shown by
@@ -546,6 +541,27 @@ export function EventPanel({
     </>
   ) : null;
 
+  // Where the Event is: a Day, with its date when the Trip has one, or a holding area (design 06).
+  const dayField = (
+    <label>
+      {fields.kind === "lodging" ? t("event.checkInDay") : t("event.day")}
+      <select value={fields.dayId} onChange={(e) => changePlace(e.target.value)}>
+        {days.map((d) => (
+          <option key={d.id} value={d.id}>
+            {dayName(d.position)}
+          </option>
+        ))}
+        <option value="backlog">{t("event.backlogOption")}</option>
+        <option value="archive">{t("area.archive")}</option>
+      </select>
+    </label>
+  );
+  function dayName(position: number) {
+    if (!startDate) return t("day.title", { n: position });
+    const { short, weekday } = dayLabel(startDate, position);
+    return t("event.dayOption", { n: position, date: `${short} ${t(weekdayKey(weekday))}` });
+  }
+
   return (
     <>
     {/* Phone: the page behind the sheet cannot be used; tapping it closes the sheet, asking first about unsaved changes.
@@ -588,23 +604,11 @@ export function EventPanel({
             onChange={(e) => change({ title: e.target.value })}
           />
         </label>
-        {/* Desktop moves Events by dragging, but a Lodging banner cannot be dragged, so a Lodging has the list there too. */}
-        {(phone || fields.kind === "lodging") && (
-          <label>
-            {fields.kind === "lodging" ? t("event.checkInDay") : t("event.day")}
-            <select value={fields.dayId} onChange={(e) => changePlace(e.target.value)}>
-              {days.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {t("day.title", { n: d.position })}
-                </option>
-              ))}
-              <option value="backlog">{t("event.backlogOption")}</option>
-              <option value="archive">{t("area.archive")}</option>
-            </select>
-          </label>
-        )}
-        {(phone || fields.kind === "lodging") && (
-          <p className="hint">{fields.kind === "lodging" ? t("event.checkInDayHint") : t("event.dayHint")}</p>
+        {fields.kind === "lodging" && (
+          <>
+            {dayField}
+            {phone && <p className="hint">{t("event.checkInDayHint")}</p>}
+          </>
         )}
         {fields.kind === "lodging" ? (
           <>
@@ -637,38 +641,42 @@ export function EventPanel({
           </>
         ) : (
           <>
-            {!held && (
-              <label>
-                {fields.kind === "transport" ? t("event.departure") : t("event.start")}
-                <input
-                  type="time"
-                  value={fields.start}
-                  onChange={(e) => change({ start: e.target.value })}
-                />
-              </label>
-            )}
-            {fields.kind === "transport" && !held ? (
-              <label>
-                {t("event.arrival")}
-                <input
-                  type="time"
-                  value={fields.arrival}
-                  onChange={(e) => change({ arrival: e.target.value })}
-                />
-                {arrivesNextDay && <span className="hint">{t("event.nextDay")}</span>}
-              </label>
-            ) : (
-              <label>
-                {t("event.duration")}
-                <input
-                  type="number"
-                  min={1}
-                  max={MAX_DURATION_MINUTES}
-                  value={fields.duration}
-                  onChange={(e) => change({ duration: e.target.value })}
-                />
-              </label>
-            )}
+            <div className="when-row">
+              {dayField}
+              {!held && (
+                <label>
+                  {fields.kind === "transport" ? t("event.departure") : t("event.start")}
+                  <input
+                    type="time"
+                    value={fields.start}
+                    onChange={(e) => change({ start: e.target.value })}
+                  />
+                </label>
+              )}
+              {fields.kind === "transport" && !held ? (
+                <label>
+                  {t("event.arrival")}
+                  <input
+                    type="time"
+                    value={fields.arrival}
+                    onChange={(e) => change({ arrival: e.target.value })}
+                  />
+                  {arrivesNextDay && <span className="hint">{t("event.nextDay")}</span>}
+                </label>
+              ) : (
+                <label>
+                  {t("event.duration")}
+                  <input
+                    type="number"
+                    min={1}
+                    max={MAX_DURATION_MINUTES}
+                    value={fields.duration}
+                    onChange={(e) => change({ duration: e.target.value })}
+                  />
+                </label>
+              )}
+            </div>
+            {phone && <p className="hint">{t("event.dayHint")}</p>}
             {fields.kind === "transport" && (
               <label>
                 {t("event.transportType")}

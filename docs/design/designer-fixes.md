@@ -96,6 +96,11 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 - [x] Every pin shows its Event title by default (`.mlabel`): one line, cut at 168px, right of the pin, flipped left when the right side is taken, hidden when both are (hover, focus or selection shows it). The selected pin's label is dark, wraps to 240px and adds "Day N · time" (or "Backlog"). A Transport departure pin has no label until hovered or selected (#06, #30). Reason: names without hovering, while pins never move or disappear for the sake of a label.
 
+### 10 Change the Day in the Event panel
+
+- [x] Every Event panel has a Day field, on desktop too (Schedule and Map View): `Day | Start | Duration` in one row (Transport: Day, Departure, Arrival; Lodging: Check-in Day). Options read "Day N · date", then Backlog (not scheduled) and Archive. It waits for Save, keeps the start time and moves nothing else (#06 redrawn with the current panel and the list open; #04, #05, #07 already drew the field). Reason: in the Map View the user groups Events into Days by where they are, and cannot drag there.
+- [x] #06 panel now has the current kind dropdown and footer (it still showed the 2026-10-18 panel).
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

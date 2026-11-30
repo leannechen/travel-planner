@@ -421,3 +421,10 @@
 .mlabel.bl{border-style:dashed;border-color:var(--map-backlog);color:var(--map-backlog)}
 .mlabel.sel{max-width:240px;padding:5px 10px;background:var(--map-ink);border-color:var(--map-ink);color:#fff;white-space:normal;font-size:13px;z-index:2}
 .mlabel.sel small{display:block;font-weight:500;font-size:11.5px;opacity:.8}
+
+/* ---------- Event panel: Day list (issue 10). The app uses a native select; this shows its content. ---------- */
+.daylist{position:absolute;left:0;top:calc(100% + 4px);width:220px;z-index:8;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-md);box-shadow:var(--sh-pop);padding:4px}
+.dayopt{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:var(--r-xs);white-space:nowrap;font-size:13px;font-weight:500;color:var(--text)}
+.dayopt.hv{background:var(--pri-tint)}
+.dayopt.cur{font-weight:700}
+.daylist hr{border:0;border-top:1px solid var(--border);margin:4px 0}

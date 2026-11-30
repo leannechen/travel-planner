@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Event } from "@travel-planner/shared";
+import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventPanel } from "./EventPanel";
 import { makeDay, makeEvent, renderApp, setPhone } from "./test-helpers";
@@ -24,11 +25,12 @@ async function chooseKind(user: ReturnType<typeof userEvent.setup>, name: string
   await user.click(screen.getByRole("option", { name: new RegExp(name) }));
 }
 
-function setup(overrides: { event?: Event; onUpdate?: (id: string, input: Record<string, unknown>) => Promise<Event> } = {}) {
+function setup(overrides: { event?: Event; startDate?: string; wrap?: (props: Parameters<typeof EventPanel>[0]) => ReactElement; onUpdate?: (id: string, input: Record<string, unknown>) => Promise<Event> } = {}) {
   const event = overrides.event ?? makeEvent({ dayId: days[0]!.id, holding: null });
   const props = {
     days,
     event,
+    startDate: overrides.startDate,
     onCreate: vi.fn(),
     onUpdate: vi.fn(overrides.onUpdate ?? (async (_id: string, input: Record<string, unknown>) =>
         // Like the server: a move to an area clears the Day and sets the area.
@@ -44,7 +46,7 @@ function setup(overrides: { event?: Event; onUpdate?: (id: string, input: Record
     onTurnOnOpeningHours: vi.fn(),
     onRemoveOpeningHours: vi.fn(),
   };
-  renderApp(<EventPanel {...props} />);
+  renderApp(overrides.wrap ? overrides.wrap(props) : <EventPanel {...props} />);
   return props;
 }
 
@@ -259,28 +261,70 @@ describe("EventPanel on a phone", () => {
 });
 
 describe("EventPanel on a desktop", () => {
-  it("has no Day list, since Events are dragged between Days", () => {
+  it("moves an Event to another Day from the Day list, on Save", async () => {
     setPhone(false);
-    setup();
-    expect(screen.queryByRole("combobox", { name: "Day" })).toBeNull();
+    const user = userEvent.setup();
+    const props = setup({ startDate: "2026-12-01" });
+    expect(screen.getByRole("option", { name: "Day 2 · 12/02 Wed" })).toBeTruthy();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Day" }), days[1]!.id);
+    expect(props.onUpdate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(props.onUpdate).toHaveBeenCalledWith(props.event.id, expect.objectContaining({ dayId: days[1]!.id })));
+    // The explanations under the field are for phones, which cannot drag.
+    expect(screen.queryByText(/The Day list includes/)).toBeNull();
   });
 
-  it("shows the list while the kind is Lodging and forgets a Day picked there when switched back", async () => {
+  it("shows where the Event was dragged to instead of a Day picked and not saved", async () => {
+    setPhone(false);
+    const user = userEvent.setup();
+    // Stands in for a drag on the axis while the panel is open.
+    function Dragged({ props }: { props: Parameters<typeof EventPanel>[0] }) {
+      const [event, setEvent] = useState(props.event!);
+      return (
+        <>
+          <EventPanel {...props} event={event} />
+          <button type="button" onClick={() => setEvent({ ...event, startMinute: event.startMinute + 60 })}>
+            drag
+          </button>
+        </>
+      );
+    }
+    const props = setup({ wrap: (p) => <Dragged props={p} /> });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Day" }), days[1]!.id);
+    await user.click(screen.getByRole("button", { name: "drag" }));
+    expect((screen.getByRole("combobox", { name: "Day" }) as HTMLSelectElement).value).toBe(days[0]!.id);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(props.onUpdate).not.toHaveBeenCalled();
+  });
+
+  it("lists Days by number alone for a Trip without dates, then the Backlog and the Archive", () => {
+    setPhone(false);
+    setup();
+    const options = [...(screen.getByRole("combobox", { name: "Day" }) as HTMLSelectElement).options].map((o) => o.text);
+    expect(options).toEqual([...days.map((d) => `Day ${d.position}`), "Backlog (not scheduled)", "Archive"]);
+  });
+
+  it("puts the Day back and stays open when a move to the Archive from the list is declined", async () => {
+    setPhone(false);
+    const user = userEvent.setup();
+    const event = makeEvent({ dayId: days[0]!.id, holding: null });
+    const props = setup({ event, onUpdate: async () => event });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Day" }), "archive");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect((screen.getByRole("combobox", { name: "Day" }) as HTMLSelectElement).value).toBe(days[0]!.id));
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Day picked when the kind changes to Lodging and back", async () => {
     setPhone(false);
     const user = userEvent.setup();
     const props = setup();
     await chooseKind(user, "Lodging");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Check-in Day" }), "archive");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Check-in Day" }), days[1]!.id);
     await chooseKind(user, "Attraction");
-    expect(screen.queryByRole("combobox", { name: /Day/ })).toBeNull();
-    // Still on its Day, so the times are shown.
-    expect(screen.getByLabelText("Start")).toBeTruthy();
-    await user.type(screen.getByLabelText("Title"), "!");
+    expect((screen.getByRole("combobox", { name: "Day" }) as HTMLSelectElement).value).toBe(days[1]!.id);
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(props.onUpdate).toHaveBeenCalled());
-    const patch = props.onUpdate.mock.calls[0]![1];
-    expect(patch).not.toHaveProperty("dayId");
-    expect(patch).not.toHaveProperty("area");
+    await waitFor(() => expect(props.onUpdate).toHaveBeenCalledWith(props.event.id, expect.objectContaining({ dayId: days[1]!.id })));
   });
 
   it("has a check-in Day list for a Lodging, since its banner cannot be dragged", async () => {

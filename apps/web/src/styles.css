@@ -1434,6 +1434,26 @@ main.has-panel .topbar {
   gap: 12px;
 }
 
+/* Where and when, in one row: the Day, then the start and the length (design 06). */
+.event-panel .when-row {
+  display: grid;
+  /* The start is wide enough for a time with AM or PM. */
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1.3fr) minmax(0, 0.85fr);
+  gap: 8px;
+  /* The fields line up even when one label takes two lines. */
+  align-items: end;
+}
+
+.event-panel .when-row > label {
+  min-width: 0;
+}
+
+.event-panel .when-row :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 8px;
+}
+
 .event-panel .pane-side:empty {
   display: none;
 }

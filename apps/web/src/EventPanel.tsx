@@ -641,7 +641,7 @@ export function EventPanel({
           </>
         ) : (
           <>
-            <div className="when-row">
+            <div className={fields.kind === "transport" && !held ? "when-row two-times" : "when-row"}>
               {dayField}
               {!held && (
                 <label>

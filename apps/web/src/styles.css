@@ -1475,7 +1475,8 @@ main.has-panel .topbar {
   gap: 12px;
 }
 
-/* Where and when, in one row: the Day, then the start and the length (design 06). */
+/* Where and when: the Day, then the start and the length, in one row (design 06); a Transport
+   event's two times go on a second line (.two-times). */
 .event-panel .when-row {
   display: grid;
   /* The start is wide enough for a time with AM or PM. */
@@ -1483,6 +1484,15 @@ main.has-panel .topbar {
   gap: 8px;
   /* The fields line up even when one label takes two lines. */
   align-items: end;
+}
+
+/* Two times with AM or PM do not fit beside the Day in the panel, so the Day takes its own line. */
+.event-panel .when-row.two-times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.event-panel .when-row.two-times > label:first-child {
+  grid-column: 1 / -1;
 }
 
 .event-panel .when-row > label {

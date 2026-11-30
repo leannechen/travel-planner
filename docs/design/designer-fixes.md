@@ -63,6 +63,14 @@ Checked against the Auth0 documentation (Universal Login, page templates, intern
 - [x] PRD §8 and plan steps 18 and 20 updated.
 - [ ] #38, #01, #02, #47 do not draw the loading placeholder; #48 covers it for all top bars.
 
+## Production issues (designed 2026-11-30)
+
+Reported in production. Design is done; the app code is built from the notes below. Ticked means designed, not built.
+
+### 02 Backlog add button
+
+- [x] The "+" leaves the Backlog header, which now holds only the title, count and collapse. A full-width dashed "Add to Backlog" button (`.add-row`) is the first thing in the Backlog body (above the cards, so it does not move as the list grows). Reason: no more mis-hits next to collapse, and the button says what it does (#01, #04, #05, #12, #13, #22, #32, #34, #35, #37, #38, #40; component on #30).
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

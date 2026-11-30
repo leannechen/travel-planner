@@ -366,3 +366,10 @@
 
 /* Panel with a pinned footer: the body is clipped at the bottom (it scrolls in the app), the footer always stays visible */
 .pn.scr>.pb{flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)}
+
+/* ---------- holding areas: add button in the body (issue 02) ---------- */
+.add-row{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;margin:2px 12px 6px;flex:none;border:1px dashed var(--border2);border-radius:var(--r-md);background:var(--surface);color:var(--pri-ink);font-weight:600;font-size:13px;text-align:center}
+.add-row:hover,.add-row.hov{background:var(--pri-tint);border-color:var(--pri)}
+.add-row:focus-visible{outline:0;box-shadow:var(--focus);border-color:var(--pri)}
+.add-row.lg{height:44px;font-size:14px}
+.add-row.dis{opacity:.45;cursor:not-allowed;pointer-events:none}

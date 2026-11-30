@@ -929,16 +929,25 @@ main.has-panel .topbar {
 }
 
 .holding-add {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid var(--border2);
-  border-radius: var(--r-sm);
+  gap: 6px;
+  width: calc(100% - 24px);
+  height: 36px;
+  margin: 2px 12px 6px;
+  padding: 0 12px;
+  border: 1px dashed var(--border2);
+  border-radius: var(--r-md);
   background: var(--surface);
-  color: var(--text);
+  color: var(--pri-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.holding-add:hover:not(:disabled) {
+  border-color: var(--pri);
+  background: var(--pri-tint);
 }
 
 .holding-area ul {
@@ -3221,8 +3230,8 @@ main.has-panel .topbar {
     pointer-events: none;
   }
 
-  .holding-areas.only summary .holding-add {
-    pointer-events: auto;
+  .holding-areas.only .holding-add {
+    height: 44px;
   }
 
   .drawer-scrim {

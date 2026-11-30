@@ -127,23 +127,6 @@ export function HoldingAreas({ backlog, archive, selectedEventId, dropTarget, on
           <h3>
             {t("area.backlog")} <span className="count">{backlog.length}</span>
           </h3>
-          {!viewer && (
-          <button
-            type="button"
-            className="holding-add"
-            disabled={readOnly}
-            aria-label={t("area.addToBacklog")}
-            title={tip(t("area.addToBacklog"), "new-backlog")}
-            // Inside the summary, so it must not also toggle the section.
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onAddToBacklog();
-            }}
-          >
-            <Plus size={14} aria-hidden="true" />
-          </button>
-          )}
           {!only && (
             <button
               type="button"
@@ -161,6 +144,13 @@ export function HoldingAreas({ backlog, archive, selectedEventId, dropTarget, on
             </button>
           )}
         </summary>
+        {/* In the body, away from the collapse button, and first so it stays put as the list grows. */}
+        {!viewer && (
+          <button type="button" className="holding-add" disabled={readOnly} title={tip(t("area.addToBacklog"), "new-backlog")} onClick={onAddToBacklog}>
+            <Plus size={14} aria-hidden="true" />
+            {t("area.addToBacklog")}
+          </button>
+        )}
         {backlog.length === 0 ? (
           <p className="holding-empty">{t("area.backlogEmpty")}</p>
         ) : (

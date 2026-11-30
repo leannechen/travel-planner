@@ -530,16 +530,6 @@ a.logo:hover {
   min-height: 640px;
 }
 
-main.has-panel {
-  /* The Event panel covers the Todos column: 26rem panel, 272px (17rem) Todos. */
-  margin-right: 9rem;
-}
-
-/* The top bar stops short of the panel, so Notes and the help button stay in reach. */
-main.has-panel .topbar {
-  padding-right: calc(17rem + 16px);
-}
-
 /* Without a Trip the switches have no left column; they sit at the top right. */
 .standalone-switches {
   position: relative;
@@ -590,15 +580,6 @@ main.has-panel .topbar {
 
   .trip-layout:has(.holding-areas.strip):has(.todos-panel.strip) {
     grid-template-columns: 56px minmax(0, 1fr) 56px;
-  }
-
-  /* The open Event panel (26rem) covers a 56px Todos strip and part of the Days. */
-  main.has-panel:has(.todos-panel.strip) {
-    margin-right: calc(26rem - 56px);
-  }
-
-  main.has-panel:has(.todos-panel.strip) .topbar {
-    padding-right: calc(56px + 16px);
   }
 
   .days-grid {
@@ -3487,10 +3468,6 @@ main.has-panel .topbar {
 }
 
 @media (max-width: 40rem) {
-  main.has-panel {
-    margin-right: 0;
-  }
-
   .trip-layout {
     display: block;
     min-height: 0;
@@ -3498,10 +3475,6 @@ main.has-panel .topbar {
 
   .workspace {
     margin-bottom: 0;
-  }
-
-  main.has-panel .topbar {
-    padding-right: 60px;
   }
 
   .notes-panel {
@@ -4488,36 +4461,16 @@ gmp-advanced-marker:focus-within .map-pin .map-pin-label,
   }
 }
 
-/* The Event panel floats over the map instead of narrowing it, so the map does not shift when the
-   panel opens (design 06). The Days view still makes room by shrinking the page. */
+/* The side Event panel lies over the right edge, below the top bar, and no column or bar changes
+   size for it (design 04). The expanded panel is a dialog over the whole page. */
 @media (min-width: 40.01rem) {
-  /* Only for the Trip that owns the open panel: the page shows every Trip in one column. */
-  main.has-panel:has(.workspace.map-mode.has-selection) {
-    margin-right: 0;
+  .event-panel:not(.expanded) {
+    top: var(--panel-top, 56px);
   }
 
-  main.has-panel .workspace.map-mode.has-selection .topbar {
-    padding-right: calc(26rem + 16px);
-  }
-
-  main.has-panel .workspace.map-mode.has-selection .map-filters {
+  /* The map's filters stay left of the panel. */
+  main.has-panel:not(:has(.event-panel.expanded)) .workspace.map-mode.has-selection .map-filters {
     right: calc(26rem + 12px);
-  }
-}
-
-/* Expanded, the panel is a dialog over the whole page, so nothing makes room for it. After the rules
-   it overrides. */
-@media (min-width: 40.01rem) {
-  main.has-panel:has(.event-panel.expanded) {
-    margin-right: 0;
-  }
-
-  main.has-panel:has(.event-panel.expanded) .workspace .topbar {
-    padding-right: 16px;
-  }
-
-  main.has-panel:has(.event-panel.expanded) .workspace .map-filters {
-    right: 12px;
   }
 }
 

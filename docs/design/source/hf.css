@@ -431,3 +431,8 @@
 
 /* ---------- pinned time axis while the Days scroll sideways (issue 11) ---------- */
 .gut.pinned{align-self:stretch;z-index:8;background:var(--surface);border-right:1px solid var(--border);box-shadow:6px 0 10px -6px rgba(22,34,59,.28)}
+
+/* ---------- side Event panel lies over the page (issue 13) ----------
+   Opening it changes no column width. It starts below the top bar and covers the right edge. */
+.hf{--panel-w:416px}
+.panel-over{position:absolute;top:0;right:0;bottom:0;width:var(--panel-w);z-index:12;display:flex;flex-direction:column;border-left:1px solid var(--border2);background:var(--surface);box-shadow:var(--sh-pop)}

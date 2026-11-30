@@ -109,6 +109,12 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 - [x] A tall Event block without a picture has no icon tile: it is laid out like any other block (top-aligned, full width) (#26, #30). Not made optional. Reason: the kind icon before the title already says the kind, and a setting would be one more thing to decide for no new information. The Event panel's image area keeps its icon tile.
 
+### 13 Opening the side panel moves nothing
+
+- [x] The side panel lies over the right edge, below the top bar, 416px wide (`.panel-over`). Backlog, Day columns, Todos and top bar keep their size and place (#04, compare #01). Reason: a layout that reflows on every click makes the user lose the card they clicked.
+- [x] Covered Days stay reachable: the Days grid gets extra scroll room equal to the part the panel covers (416px minus the Todos column: 144px, or 360px with Todos collapsed, 416px for a Viewer), and the selected card scrolls sideways into the uncovered part, with 16px to spare. Closing the panel does not scroll back. Todos are covered while the panel is open.
+- [x] Expanded (dialog) and phone sheet are unchanged and add no scroll room. The Map View already floats the panel.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

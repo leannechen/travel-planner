@@ -28,6 +28,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { deleteDay, insertDay, reorderDays, restoreDay } from "./api";
 import { DayHeader, dayDragId, draggedDayId } from "./DayHeader";
 import { DayMenu } from "./DayMenu";
+import { underPanel, usePanelOverlay, useSelectionInView } from "./panelOverlay";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { previewDrop, type DropPreview } from "./dropPreview";
 import { eventConflicts, hoursPlaceIds, useOpeningHours } from "./openingHours";
@@ -99,6 +100,8 @@ export type Toasted = { id: number; message: string; undo?: () => void; actionLa
 // column still counts, so a drag past the end of the axis lands at its edge.
 // Only targets inside this Trip (`root`) count, as the page shows several Trips.
 export function dropTargetAt(root: HTMLElement, x: number, y: number, draggedId: string): string | undefined {
+  // Nothing under the side panel takes a drop.
+  if (underPanel(x, y)) return undefined;
   // The pinned hour labels cover what is scrolled under them, so nothing there takes a drop.
   const hours = root.querySelector(".axis-cell")?.getBoundingClientRect();
   const grid = root.querySelector(".days-grid")?.getBoundingClientRect();
@@ -119,7 +122,7 @@ export function dropTargetAt(root: HTMLElement, x: number, y: number, draggedId:
 // when the pointer has left the Days, so letting go there moves nothing.
 export function dayGapAt(root: HTMLElement, { x, y }: { x: number; y: number }) {
   const grid = root.querySelector(".days-grid")!.getBoundingClientRect();
-  if (x < grid.left || x > grid.right || y < grid.top || y > grid.bottom) return undefined;
+  if (x < grid.left || x > grid.right || y < grid.top || y > grid.bottom || underPanel(x, y)) return undefined;
   // Days scrolled under the hour labels are out of sight, so the pointer there means the first gap
   // that shows.
   const from = Math.max(x, root.querySelector(".axis-cell")?.getBoundingClientRect().right ?? x);
@@ -282,6 +285,11 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
   // The time-axis view is where Events are edited; the Map View only shows them (PRD §6).
   const [view, setView] = useState<TripView>(readView);
   useEffect(() => rememberView(view), [view]);
+  // The side panel lies over the page. The phone's sheet and the Map View need no room made.
+  const panelOpen = !phone && !!(selectedEventId || draft);
+  const selection = selectedEventId ?? (draft ? `new:${draft.dayId}:${draft.startMinute}` : undefined);
+  const covered = usePanelOverlay(root, { open: panelOpen, days: trip.days.length, addDay: !viewer, selection, view: phone ? "phone" : view });
+  useSelectionInView(root, phone ? undefined : selection);
   // Phone: one Day at a time, and one of the drawers (Backlog, Archive, Todos) open at most.
   const [dayId, setDayId] = useState(trip.days[0]?.id);
   const [drawer, setDrawer] = useState<"backlog" | "archive" | "todos" | undefined>();
@@ -349,7 +357,8 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
 
   // Grid: hour labels, a column for each Day, then the Add Day column.
   const shownDays = phone && shownDay ? [shownDay] : trip.days;
-  const columns = phone ? "var(--hours-w) minmax(0, 1fr)" : `var(--hours-w) repeat(${trip.days.length}, minmax(var(--day-min), 1fr))${viewer ? "" : " var(--add-day-w)"}`;
+  const dayTracks = covered ? `repeat(${trip.days.length}, ${covered.dayWidth}px)` : `repeat(${trip.days.length}, minmax(var(--day-min), 1fr))`;
+  const columns = phone ? "var(--hours-w) minmax(0, 1fr)" : `var(--hours-w) ${dayTracks}${viewer ? "" : " var(--add-day-w)"}`;
   const deleting = pendingDelete;
 
   return (
@@ -467,7 +476,7 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
         </nav>
       )}
       {view === "map" ? (
-        <MapView trip={trip} selectedEventId={selectedEventId} panelOpen={!phone && !!(selectedEventId || draft)} onSelectEvent={onSelectEvent} footer={phone ? undefined : footer} />
+        <MapView trip={trip} selectedEventId={selectedEventId} panelOpen={panelOpen} onSelectEvent={onSelectEvent} footer={phone ? undefined : footer} />
       ) : (
       <DragDropProvider
         sensors={readOnly ? [] : sensors}
@@ -534,7 +543,7 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
           )}
           <div
             className="days-grid"
-            style={{ gridTemplateColumns: columns }}
+            style={{ gridTemplateColumns: columns, marginRight: covered?.overlap }}
             // The hour labels cast a shadow while Days are scrolled under them.
             onScroll={(e) => e.currentTarget.classList.toggle("scrolled", e.currentTarget.scrollLeft > 0)}
           >

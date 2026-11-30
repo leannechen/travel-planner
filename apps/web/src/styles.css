@@ -54,6 +54,16 @@
   --d6: #7b4fd0;
   --d7: #d9822b;
   --d8: #4b6a88;
+  /* The number on each Day color: white or --map-ink, whichever has the higher WCAG contrast ratio
+     against it */
+  --d1-ink: #fff;
+  --d2-ink: var(--map-ink);
+  --d3-ink: var(--map-ink);
+  --d4-ink: var(--map-ink);
+  --d5-ink: var(--map-ink);
+  --d6-ink: #fff;
+  --d7-ink: var(--map-ink);
+  --d8-ink: #fff;
 
   /*
   --medium-slate-blue: #826aedff;
@@ -132,6 +142,15 @@
     --d6: #b494ff;
     --d7: #ffb36b;
     --d8: #9db4cc;
+    /* The numbers on these Day colors, chosen as in the light theme */
+    --d1-ink: var(--map-ink);
+    --d2-ink: var(--map-ink);
+    --d3-ink: var(--map-ink);
+    --d4-ink: var(--map-ink);
+    --d5-ink: var(--map-ink);
+    --d6-ink: var(--map-ink);
+    --d7-ink: var(--map-ink);
+    --d8-ink: var(--map-ink);
     --card: #1e2a47;
     --cardbd: #33415f;
     --axisbg: #0f182c;
@@ -184,6 +203,15 @@
   --d6: #b494ff;
   --d7: #ffb36b;
   --d8: #9db4cc;
+  /* The numbers on these Day colors, chosen as in the light theme */
+  --d1-ink: var(--map-ink);
+  --d2-ink: var(--map-ink);
+  --d3-ink: var(--map-ink);
+  --d4-ink: var(--map-ink);
+  --d5-ink: var(--map-ink);
+  --d6-ink: var(--map-ink);
+  --d7-ink: var(--map-ink);
+  --d8-ink: var(--map-ink);
   --card: #1e2a47;
   --cardbd: #33415f;
   --axisbg: #0f182c;
@@ -4215,7 +4243,7 @@ main.has-panel .topbar {
   border: 2px solid var(--surface);
   border-radius: 50%;
   background: var(--pin, var(--d1));
-  color: #fff;
+  color: var(--pin-ink, var(--d1-ink));
   font-size: 12px;
   font-weight: 800;
 }
@@ -4231,6 +4259,7 @@ main.has-panel .topbar {
 .map-pin-dot.backlog {
   border-radius: 8px;
   background: var(--map-backlog);
+  color: #fff;
 }
 
 .map-pin.departure .map-pin-dot {

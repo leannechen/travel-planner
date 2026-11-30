@@ -23,6 +23,13 @@ export const PANEL_INSET_PX = 26 * 16 + 12;
 // The CSS variable holding a Day's color (`--d1` to `--d8` in styles.css); gray for the Backlog.
 export const dayColorVar = (position: number | null) => (position === null ? "var(--muted)" : `var(--d${dayColorIndex(position) + 1})`);
 
+// A numbered mark's two colors, as CSS variables: the Day's color and the number drawn on it. The
+// Backlog's marks have no number and take their colors from styles.css.
+export const dayColorStyle = (position: number | null) => ({
+  ["--pin" as string]: dayColorVar(position),
+  ...(position !== null && { ["--pin-ink" as string]: `var(--d${dayColorIndex(position) + 1}-ink)` }),
+});
+
 // The Backlog's mark inside its dark gray square, on the map, its list and the legend: told from a
 // Day by shape and icon, not by color alone.
 export function BacklogIcon({ size }: { size: number }) {
@@ -36,7 +43,7 @@ export function Pin({ placed, selected }: { placed: PlacedMarker; selected: bool
   const { marker, label } = placed;
   const kind = marker.role === "departure" ? "departure" : marker.dayId === null ? "backlog" : "day";
   return (
-    <span className={`map-pin ${kind}${selected ? " selected" : ""}`} style={{ ["--pin" as string]: dayColorVar(marker.dayPosition) }}>
+    <span className={`map-pin ${kind}${selected ? " selected" : ""}`} style={dayColorStyle(marker.dayPosition)}>
       <span className="map-pin-dot">
         {kind === "departure" ? (
           <KindIcon kind="transport" transportLabel={marker.event.transportLabel} size={13} />

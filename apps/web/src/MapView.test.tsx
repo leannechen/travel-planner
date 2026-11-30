@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import type { Place } from "@travel-planner/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlaces } from "./api";
+import { dayColorStyle } from "./mapPins";
 import { MapView } from "./MapView";
 import { makeDay, makeEvent, makeTrip, renderApp } from "./test-helpers";
 
@@ -49,7 +50,14 @@ describe("Map View", () => {
     const backlog = (await within(map).findByRole("button", { name: /Maybe the park/ })).querySelector(".map-pin.backlog .map-pin-dot")!;
     expect(backlog.querySelector("svg")).toBeTruthy();
     expect(backlog.textContent).toBe("");
-    expect(within(map).getByRole("button", { name: /Visit temple/ }).textContent).toBe("1");
+    const dayPin = within(map).getByRole("button", { name: /Visit temple/ });
+    expect(dayPin.textContent).toBe("1");
+    // The number takes the color that reads on the Day's color.
+    expect(dayPin.querySelector<HTMLElement>(".map-pin")!.style.getPropertyValue("--pin-ink")).toBe("var(--d1-ink)");
+    const row = within(screen.getByRole("complementary")).getByRole("button", { name: /Lunch at market/ });
+    expect(row.closest<HTMLElement>(".map-group")!.style.getPropertyValue("--pin-ink")).toBe("var(--d2-ink)");
+    // The ninth Day starts the colors again.
+    expect(dayColorStyle(9)["--pin-ink"]).toBe("var(--d1-ink)");
   });
 
   it("opens the Event when its marker or its list row is clicked", async () => {

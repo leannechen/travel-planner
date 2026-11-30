@@ -4,7 +4,7 @@ import { FakeMapSurface } from "./FakeMapSurface";
 import { GOOGLE_MAPS_BROWSER_KEY, GoogleMapSurface } from "./GoogleMapSurface";
 import { formatDuration } from "./HoldingAreas";
 import { kindKey } from "./kinds";
-import { BacklogIcon, dayColorVar, PANEL_INSET_PX, type PlacedLine, type PlacedMarker } from "./mapPins";
+import { BacklogIcon, dayColorStyle, dayColorVar, PANEL_INSET_PX, type PlacedLine, type PlacedMarker } from "./mapPins";
 import { usePlaces } from "./placeCache";
 import { useT } from "./preferences";
 
@@ -87,7 +87,7 @@ export function MapView({ trip, selectedEventId, onSelectEvent, panelOpen, foote
         </header>
         {total === 0 && <p className="map-empty">{t("map.empty")}</p>}
         {plan.groups.map((group) => (
-          <section key={group.dayId ?? "backlog"} className="map-group" style={{ ["--pin" as string]: dayColorVar(group.position) }}>
+          <section key={group.dayId ?? "backlog"} className="map-group" style={dayColorStyle(group.position)}>
             <h4>
               <span className={group.position === null ? "map-swatch backlog" : "map-swatch"} aria-hidden="true">
                 {group.position === null && <BacklogIcon size={8} />}

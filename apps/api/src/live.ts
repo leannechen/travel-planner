@@ -183,8 +183,9 @@ export function createLiveHub(db: Db, verifier: TokenVerifier): LiveHub {
 }
 
 // Starts the app and lets it take WebSocket connections on the same port.
-export function listenLive(app: Express, port: number, onListening?: () => void): Server {
-  const server = app.listen(port, onListening);
+// Without a host it listens on every address.
+export function listenLive(app: Express, port: number, onListening?: () => void, host?: string): Server {
+  const server = app.listen({ port, host }, onListening);
   (app.locals.live as LiveHub).attach(server);
   return server;
 }

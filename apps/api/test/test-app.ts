@@ -36,7 +36,9 @@ export async function startTestApp(places: PlaceProvider = fakePlaceProvider(), 
     live = app.locals.live;
     pendingGenerations = app.locals.pendingGenerations;
     importsRunning = app.locals.importsRunning;
-    server = listenLive(app, 0, () => resolve());
+    // The address the tests call. On every address, the system could give a port that another program
+    // already has on 127.0.0.1 (an editor, say), and requests would reach that program instead.
+    server = listenLive(app, 0, () => resolve(), "127.0.0.1");
   });
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 

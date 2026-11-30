@@ -22,7 +22,8 @@ describe("serving the web app", () => {
     writeFileSync(path.join(dir, "assets", "index-abc123.js"), "console.log(1)");
     const app = createApp(db, { auth: fakeTokenVerifier(), webDir: dir });
     await new Promise<void>((resolve) => {
-      server = app.listen(0, () => resolve());
+      // See test-app.ts for why the address is given.
+      server = app.listen(0, "127.0.0.1", () => resolve());
     });
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });

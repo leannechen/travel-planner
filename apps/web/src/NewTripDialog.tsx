@@ -1,5 +1,5 @@
-import { MAX_BACKUP_BYTES, MAX_START_YEAR, MIN_START_YEAR, startDateSchema, type CreateTripInput, type TravelMode } from "@travel-planner/shared";
-import { ChevronLeft, ChevronRight, FileText, Sparkles, Upload, X } from "lucide-react";
+import { MAX_BACKUP_BYTES, MAX_START_YEAR, MAX_TRIP_DAYS, MIN_START_YEAR, startDateSchema, type CreateTripInput, type TravelMode } from "@travel-planner/shared";
+import { ChevronLeft, ChevronRight, FileText, Minus, Plus, Sparkles, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "./api";
 import { GenerateTripPane } from "./GenerateTripPane";
@@ -34,6 +34,8 @@ export function NewTripDialog({ onCreate, onCancel, generation, onImport, onImpo
   const [step, setStep] = useState<"choose" | "blank" | "ai">(() => (!hasChoice ? "blank" : generation?.running || (generation && initialStep === "ai") ? "ai" : "choose"));
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
+  // As typed, so the field can be emptied while writing a new number.
+  const [dayCount, setDayCount] = useState("1");
   const [mode, setMode] = useState<TravelMode>("transit");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -47,7 +49,10 @@ export function NewTripDialog({ onCreate, onCancel, generation, onImport, onImpo
   }, []);
 
   const dateOk = startDate === "" || startDateSchema.safeParse(startDate).success;
-  const canCreate = title.trim() !== "" && dateOk && !busy;
+  const days = Number(dayCount);
+  const daysOk = Number.isInteger(days) && days >= 1 && days <= MAX_TRIP_DAYS;
+  const stepDays = (by: number) => setDayCount(String(Math.min(Math.max((Math.trunc(days) || 0) + by, 1), MAX_TRIP_DAYS)));
+  const canCreate = title.trim() !== "" && dateOk && daysOk && !busy;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -55,7 +60,7 @@ export function NewTripDialog({ onCreate, onCancel, generation, onImport, onImpo
     setBusy(true);
     setFailed(false);
     try {
-      await onCreate({ title: title.trim(), travelMode: mode, startDate: startDate === "" ? null : startDate });
+      await onCreate({ title: title.trim(), travelMode: mode, startDate: startDate === "" ? null : startDate, days });
     } catch {
       setBusy(false);
       setFailed(true);
@@ -180,6 +185,19 @@ export function NewTripDialog({ onCreate, onCancel, generation, onImport, onImpo
             onChange={(e) => setStartDate(e.target.value)}
           />
           {!dateOk && <p className="hint error">{t("newTrip.dateInvalid", { min: MIN_START_YEAR, max: MAX_START_YEAR })}</p>}
+        </div>
+        <div className="settings-field">
+          <label htmlFor="new-trip-days">{t("newTrip.days")}</label>
+          <div className="stepper">
+            <button type="button" aria-label={t("newTrip.fewerDays")} disabled={days <= 1} onClick={() => stepDays(-1)}>
+              <Minus size={14} aria-hidden="true" />
+            </button>
+            <input id="new-trip-days" type="number" inputMode="numeric" min={1} max={MAX_TRIP_DAYS} value={dayCount} aria-invalid={!daysOk} onChange={(e) => setDayCount(e.target.value)} />
+            <button type="button" aria-label={t("newTrip.moreDays")} disabled={days >= MAX_TRIP_DAYS} onClick={() => stepDays(1)}>
+              <Plus size={14} aria-hidden="true" />
+            </button>
+          </div>
+          {daysOk ? <p className="hint">{t("newTrip.daysHint")}</p> : <p className="hint error">{t("newTrip.daysInvalid", { max: MAX_TRIP_DAYS })}</p>}
         </div>
         <fieldset className="settings-field new-trip-mode">
           <legend>{t("newTrip.mode")}</legend>

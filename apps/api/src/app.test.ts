@@ -48,6 +48,16 @@ describe("trips", () => {
     expect(trip.days[0]).toMatchObject({ position: 1, events: [] });
   });
 
+  it("creates a Trip with the asked number of Days, and rejects a number outside 1 to 100", async () => {
+    const res = await post("/api/trips", { title: "Kyoto", days: 3 });
+    expect(res.status).toBe(201);
+    const trip = tripSchema.parse(await res.json());
+    expect(trip.days.map((d) => d.position)).toEqual([1, 2, 3]);
+    const longest = tripSchema.parse(await (await post("/api/trips", { title: "Round the world", days: 100 })).json());
+    expect(longest.days).toHaveLength(100);
+    for (const days of [0, 101, 1.5]) expect((await post("/api/trips", { title: "Kyoto", days })).status).toBe(400);
+  });
+
   it("rejects a blank title", async () => {
     const res = await post("/api/trips", { title: "   " });
     expect(res.status).toBe(400);

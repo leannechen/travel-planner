@@ -194,7 +194,15 @@ export const tripSchema = z.object({
   role: z.enum(["owner", "editor", "viewer"]),
 });
 
-export const createTripInputSchema = z.object({ title, travelMode: travelModeSchema.optional(), startDate: startDateSchema.nullable().optional() });
+// The most Days a Trip may hold: when it is made, when Days are added and when a backup is imported.
+export const MAX_TRIP_DAYS = 100;
+export const createTripInputSchema = z.object({
+  title,
+  travelMode: travelModeSchema.optional(),
+  startDate: startDateSchema.nullable().optional(),
+  // How many empty Days the new Trip has; 1 when not given.
+  days: z.number().int().min(1).max(MAX_TRIP_DAYS).optional(),
+});
 // Trip settings: the start date (null clears it), the title and the default travel mode. At least one is given.
 export const updateTripInputSchema = z
   .object({ startDate: startDateSchema.nullable().optional(), title: title.optional(), travelMode: travelModeSchema.optional() })
@@ -326,7 +334,7 @@ export const seedEventSchema = createEventInputSchema.extend({
   image: seedImageSchema.nullable().default(null),
 });
 // Bounds on what one seed may hold, so an imported file cannot make an unusable Trip.
-export const MAX_SEED_DAYS = 100;
+export const MAX_SEED_DAYS = MAX_TRIP_DAYS;
 export const MAX_SEED_EVENTS = 1000;
 export const MAX_SEED_TODOS = 1000;
 export const MAX_SEED_NOTES = 1000;

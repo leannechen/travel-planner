@@ -251,11 +251,14 @@ export async function createTrip(db: Db, userId: string, input: CreateTripInput)
       .insert(trips)
       .values({ ownerId: userId, title: input.title, travelMode: input.travelMode, startDate: input.startDate })
       .returning();
-    const [day] = await tx.insert(days).values({ tripId: trip!.id, position: 1 }).returning();
+    const made = await tx
+      .insert(days)
+      .values(Array.from({ length: input.days ?? 1 }, (_, i) => ({ tripId: trip!.id, position: i + 1 })))
+      .returning();
     return {
       id: trip!.id,
       title: trip!.title,
-      days: [{ id: day!.id, position: day!.position, events: [] }],
+      days: made.sort((a, b) => a.position - b.position).map((day) => ({ id: day.id, position: day.position, events: [] })),
       backlog: [],
       archive: [],
       todos: [],

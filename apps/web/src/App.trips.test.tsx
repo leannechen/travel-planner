@@ -111,7 +111,7 @@ describe("one Trip at a time", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^Blank Trip/ }));
     await userEvent.type(await screen.findByLabelText("Trip title"), "Seoul");
     await userEvent.click(screen.getByRole("button", { name: "Create Trip" }));
-    expect(createTrip).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: null });
+    expect(createTrip).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: null, days: 1 });
     expect(await screen.findByText("Gyeongbokgung")).toBeTruthy();
   });
 

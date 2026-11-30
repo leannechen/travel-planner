@@ -1,4 +1,4 @@
-import { MAX_SEED_DAYS, MAX_SEED_EVENTS, MAX_SEED_NOTES, MAX_SEED_TODOS, MAX_TRIPS } from "@travel-planner/shared";
+import { MAX_SEED_EVENTS, MAX_SEED_NOTES, MAX_SEED_TODOS, MAX_TRIP_DAYS, MAX_TRIPS } from "@travel-planner/shared";
 import { count, eq, sql } from "drizzle-orm";
 import type { Db } from "./db/client";
 import { days, events, notes, todos, trips, users } from "./db/schema";
@@ -15,7 +15,7 @@ export class LimitReached extends Error {
 }
 
 // A Trip holds as much as a backup import may bring in (the sizes in tripSeedSchema).
-const TRIP_LIMITS = { days: MAX_SEED_DAYS, events: MAX_SEED_EVENTS, todos: MAX_SEED_TODOS, notes: MAX_SEED_NOTES };
+const TRIP_LIMITS = { days: MAX_TRIP_DAYS, events: MAX_SEED_EVENTS, todos: MAX_SEED_TODOS, notes: MAX_SEED_NOTES };
 const counted = {
   days: (q: Q, tripId: string) => q.select({ n: count() }).from(days).where(eq(days.tripId, tripId)),
   events: (q: Q, tripId: string) => q.select({ n: count() }).from(events).where(eq(events.tripId, tripId)),

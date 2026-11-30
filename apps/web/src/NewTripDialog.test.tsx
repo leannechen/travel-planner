@@ -117,3 +117,35 @@ describe("New Trip", () => {
     expect(screen.getByRole("alert").textContent).toContain("Something went wrong");
   });
 });
+
+describe("the number of days of a Blank Trip", () => {
+  const field = () => screen.getByRole("spinbutton", { name: "Number of days" }) as HTMLInputElement;
+  const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+
+  it("starts at 1, is changed with the buttons or by typing, and is sent along", async () => {
+    const { onCreate } = open();
+    await userEvent.type(screen.getByRole("textbox", { name: "Trip title" }), "Seoul");
+    expect(field().value).toBe("1");
+    expect(button("One day fewer").disabled).toBe(true);
+    await userEvent.click(button("One day more"));
+    await userEvent.click(button("One day more"));
+    await userEvent.click(button("One day fewer"));
+    expect(field().value).toBe("2");
+    await userEvent.clear(field());
+    await userEvent.type(field(), "5");
+    await userEvent.click(button("Create Trip"));
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ days: 5 }));
+  });
+
+  it("cannot create a Trip while the number is empty or outside 1 to 100", async () => {
+    open();
+    await userEvent.type(screen.getByRole("textbox", { name: "Trip title" }), "Seoul");
+    for (const value of ["", "0", "101"]) {
+      await userEvent.clear(field());
+      if (value) await userEvent.type(field(), value);
+      expect(screen.getByText("Enter a number from 1 to 100.")).toBeTruthy();
+      expect(button("Create Trip").disabled).toBe(true);
+    }
+    expect(button("One day more").disabled).toBe(true);
+  });
+});

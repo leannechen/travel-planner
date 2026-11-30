@@ -373,3 +373,13 @@
 .add-row:focus-visible{outline:0;box-shadow:var(--focus);border-color:var(--pri)}
 .add-row.lg{height:44px;font-size:14px}
 .add-row.dis{opacity:.45;cursor:not-allowed;pointer-events:none}
+
+/* ---------- number stepper: New Trip, number of days (issue 03) ---------- */
+.stp{display:flex;align-items:stretch;width:160px;height:36px;border:1px solid var(--border2);border-radius:var(--r-md);background:var(--surface);overflow:hidden}
+.stp button{width:36px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:var(--text)}
+.stp button:hover{background:var(--surface2)}
+.stp button:disabled{opacity:.4;cursor:not-allowed}
+.stp input{flex:1;min-width:0;border:0;border-inline:1px solid var(--border);background:transparent;text-align:center;font-weight:700;color:var(--text);outline:0}
+.stp:focus-within{box-shadow:var(--focus);border-color:var(--pri)}
+.stp.lg{width:100%;height:44px}
+.stp.lg button{width:56px}

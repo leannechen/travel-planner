@@ -71,6 +71,10 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 - [x] The "+" leaves the Backlog header, which now holds only the title, count and collapse. A full-width dashed "Add to Backlog" button (`.add-row`) is the first thing in the Backlog body (above the cards, so it does not move as the list grows). Reason: no more mis-hits next to collapse, and the button says what it does (#01, #04, #05, #12, #13, #22, #32, #34, #35, #37, #38, #40; component on #30).
 
+### 03 Blank Trip: number of days
+
+- [x] Blank Trip has a "Number of days" stepper (`.stp`) between Start date and Default travel mode: default 1, range 1 to 100 (the per-Trip Day limit), typing allowed. Reason: one control that works with or without a start date (#24 desktop, #24b phone). Zh: 天數.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

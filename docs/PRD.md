@@ -216,7 +216,7 @@ Opening hours are a hint, not a fact. Google gives only the usual weekly hours f
 ### 8.1 Trip management
 
 - A user has a list of their Trips and a separate list of Trips shared with them (as Editor). The list is a collapsible sidebar on desktop and a full screen on phone, opened from the Trip title; switching Trips goes through the same question about unsaved changes as any other way of leaving the Event panel, so no edit is lost silently.
-- **New Trip**: title, optional start date, default travel mode. Create with AI is offered first for logged-in users.
+- **New Trip**: title, optional start date, number of Days (1 to 100, 1 unless changed), default travel mode. Create with AI is offered first for logged-in users.
 - Trip actions: rename, Trip settings, export, share, and delete (Owner only). Deleting asks the Owner to type the Trip title, and states what is lost: its Events, Backlog, Archive, Todos and Notes, and that Editors and the share link lose access.
 - **Import backup** creates a new Trip from a full-backup file (§9).
 - Search, folders, favorites and reordering Trips are not in v1.

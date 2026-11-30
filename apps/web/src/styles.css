@@ -3998,6 +3998,22 @@ main.has-panel .topbar {
   }
 }
 
+/* Expanded, the panel is a dialog over the whole page, so nothing makes room for it. After the rules
+   it overrides. */
+@media (min-width: 40.01rem) {
+  main.has-panel:has(.event-panel.expanded) {
+    margin-right: 0;
+  }
+
+  main.has-panel:has(.event-panel.expanded) .workspace .topbar {
+    padding-right: 16px;
+  }
+
+  main.has-panel:has(.event-panel.expanded) .workspace .map-filters {
+    right: 12px;
+  }
+}
+
 /* Toggle switch (design 06): a pill that turns blue, with its label after it. */
 .map-toggle {
   gap: 8px;

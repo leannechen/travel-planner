@@ -2,6 +2,7 @@
   "v": 3,
   "attachments": {},
   "boards": {
+    "49-days-scrolled.dc.html": {"expand": "fill", "h": 900, "title": "#49 · Many Days — scrolled sideways: pinned time axis, minimum Day width, Add Day · High fidelity", "w": 1440, "x": 0, "y": 27852, "page": "page-72j84k"},
     "38-account-menu.dc.html": {
       "h": 2266,
       "page": "page-72j84k",
@@ -580,7 +581,8 @@
     "45-trip-dates.dc.html",
     "46-event-panel-actions.dc.html",
     "47-phone-menus.dc.html",
-    "48-auth-states.dc.html"
+    "48-auth-states.dc.html",
+    "49-days-scrolled.dc.html"
   ],
   "pages": [
     {

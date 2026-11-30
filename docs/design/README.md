@@ -4,7 +4,7 @@ This folder is the **final** design for Travel Planner. It replaces the earlier 
 
 - **Design name:** Travel Planner — High Fidelity
 - **Date:** 2026-10-17
-- **Fidelity:** all 48 screens are high fidelity. There are no wireframe-only screens left. Some dialog backdrops are still simplified (see the "Design notes" asides inside the screens).
+- **Fidelity:** all screens are high fidelity. There are no wireframe-only screens left. Some dialog backdrops are still simplified (see the "Design notes" asides inside the screens).
 - **Order and names:** The two-digit number in each image name is the screen order.
 
 ## Layout
@@ -96,6 +96,7 @@ All images in `png/` are exported at **2x** (twice the CSS pixel width and heigh
 | 46 | `png/46-event-panel-actions.png` | `source/46-event-panel-actions.dc.html` | 2280x1120 | Event panel — kind dropdown (open), footer by state (Cancel / Save, ⋯ menu), ⋯ menu per state, phone footer, and the full side panel with the ⋯ menu open |
 | 47 | `png/47-phone-menus.png` | `source/47-phone-menus.dc.html` | 1840x1500 | Phone — Account sheet (logged in, guest), Trip `⋯` sheet (Owner, Editor, guest), top bar by role (Owner, Editor, Viewer logged out and in, guest) |
 | 48 | `png/48-auth-states.png` | `source/48-auth-states.dc.html` | 2300x940 | Auth states — invitation with another account, email not verified, joined; session expired with unsaved Event panel edits; account spot while loading |
+| 49 | `png/49-days-scrolled.png` | `source/49-days-scrolled.dc.html` | 1440x900 | Many Days — scrolled sideways: pinned time axis, minimum Day width, Add Day |
 
 ## Notes
 

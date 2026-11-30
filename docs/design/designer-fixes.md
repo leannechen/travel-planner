@@ -101,6 +101,10 @@ Reported in production. Design is done; the app code is built from the notes bel
 - [x] Every Event panel has a Day field, on desktop too (Schedule and Map View): `Day | Start | Duration` in one row (Transport: Day, Departure, Arrival; Lodging: Check-in Day). Options read "Day N · date", then Backlog (not scheduled) and Archive. It waits for Save, keeps the start time and moves nothing else (#06 redrawn with the current panel and the list open; #04, #05, #07 already drew the field). Reason: in the Map View the user groups Events into Days by where they are, and cannot drag there.
 - [x] #06 panel now has the current kind dropdown and footer (it still showed the 2026-10-18 panel).
 
+### 11 Pinned time axis
+
+- [x] The hour labels stay at the left edge while the Days scroll sideways: an opaque 52px column above Event cards and Day headers, with a right border (and a soft shadow once scrolled). The corner above it is opaque too (#49, new). Reason: without the hours a Day far to the right cannot be read.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

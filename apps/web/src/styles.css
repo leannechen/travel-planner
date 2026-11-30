@@ -3,6 +3,8 @@
 :root {
   /* The column after the last Day, which holds Add Day. */
   --add-day-w: 132px;
+  /* The column of hour labels, which stays at the left edge. */
+  --hours-w: 52px;
   /* A Day column is never narrower; the Days scroll sideways instead. */
   --day-min: 260px;
   /* surfaces and text */
@@ -83,6 +85,7 @@
   --sh-pop: 0 8px 24px rgba(22, 34, 59, 0.16), 0 1px 3px rgba(22, 34, 59, 0.1);
   --sh-dlg: 0 24px 64px rgba(22, 34, 59, 0.32);
   --sh-lift: 0 18px 40px rgba(22, 34, 59, 0.3);
+  --edge-shadow: rgba(22, 34, 59, 0.28);
   /* space (4-pt) and radius */
   --sp-1: 4px;
   --sp-2: 8px;
@@ -160,6 +163,7 @@
     --sh-pop: 0 10px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
     --sh-dlg: 0 24px 64px rgba(0, 0, 0, 0.6);
     --sh-lift: 0 18px 40px rgba(0, 0, 0, 0.55);
+    --edge-shadow: rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -221,6 +225,7 @@
   --sh-pop: 0 10px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
   --sh-dlg: 0 24px 64px rgba(0, 0, 0, 0.6);
   --sh-lift: 0 18px 40px rgba(0, 0, 0, 0.55);
+  --edge-shadow: rgba(0, 0, 0, 0.6);
 }
 
 :root[data-theme="light"] {
@@ -598,11 +603,13 @@ main.has-panel .topbar {
 
   .days-grid {
     overflow: auto;
+    /* What is stacked inside the grid stays under the page's panels, dialogs and backdrops. */
+    isolation: isolate;
   }
 
   .day-head {
     position: sticky;
-    z-index: 3;
+    z-index: 7;
     top: 0;
     background: var(--surface);
   }
@@ -819,7 +826,7 @@ main.has-panel .topbar {
 @media (min-width: 40.0625rem) {
   .add-day-head {
     position: sticky;
-    z-index: 3;
+    z-index: 7;
     top: 0;
     background: var(--surface);
   }
@@ -864,7 +871,41 @@ main.has-panel .topbar {
 }
 
 .hour-labels {
-  width: 52px;
+  width: var(--hours-w);
+}
+
+/* The hour labels and the corner above them stay while the Days scroll sideways (design 49), over
+   the cards and the Day headers. The phone shows one Day, which never scrolls sideways. */
+@media (min-width: 40.0625rem) {
+  .axis-cell,
+  .axis-corner {
+    position: sticky;
+    z-index: 8;
+    left: 0;
+    align-self: stretch;
+    background: var(--surface);
+  }
+
+  .axis-cell {
+    border-right: 1px solid var(--border);
+  }
+
+  /* The one above the Day headers also stays at the top, as they do. */
+  .axis-corner.top {
+    z-index: 9;
+    top: 0;
+    height: 52px;
+  }
+
+  .days-grid {
+    /* What is scrolled into view stops clear of the hour labels. */
+    scroll-padding-left: var(--hours-w);
+  }
+
+  .days-grid.scrolled .axis-cell,
+  .days-grid.scrolled .axis-corner {
+    box-shadow: 6px 0 10px -6px var(--edge-shadow);
+  }
 }
 
 .hour-labels span {

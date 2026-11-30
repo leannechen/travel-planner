@@ -98,7 +98,11 @@ export type Toasted = { id: number; message: string; undo?: () => void; actionLa
 // dragged is skipped, as it is under the pointer itself; beside an axis (above, below) the Day's
 // column still counts, so a drag past the end of the axis lands at its edge.
 // Only targets inside this Trip (`root`) count, as the page shows several Trips.
-function dropTargetAt(root: HTMLElement, x: number, y: number, draggedId: string): string | undefined {
+export function dropTargetAt(root: HTMLElement, x: number, y: number, draggedId: string): string | undefined {
+  // The pinned hour labels cover what is scrolled under them, so nothing there takes a drop.
+  const hours = root.querySelector(".axis-cell")?.getBoundingClientRect();
+  const grid = root.querySelector(".days-grid")?.getBoundingClientRect();
+  if (hours && grid && x >= hours.left && x < hours.right && y >= grid.top && y <= grid.bottom) return undefined;
   for (const element of document.elementsFromPoint(x, y)) {
     if (element.closest<HTMLElement>("[data-event-id]")?.dataset.eventId === draggedId) continue;
     const target = element.closest<HTMLElement>("[data-drop]");
@@ -113,12 +117,15 @@ function dropTargetAt(root: HTMLElement, x: number, y: number, draggedId: string
 
 // The gap between Days that the pointer is over: 0 before the first Day, N after the last. None
 // when the pointer has left the Days, so letting go there moves nothing.
-function dayGapAt(root: HTMLElement, { x, y }: { x: number; y: number }) {
+export function dayGapAt(root: HTMLElement, { x, y }: { x: number; y: number }) {
   const grid = root.querySelector(".days-grid")!.getBoundingClientRect();
   if (x < grid.left || x > grid.right || y < grid.top || y > grid.bottom) return undefined;
+  // Days scrolled under the hour labels are out of sight, so the pointer there means the first gap
+  // that shows.
+  const from = Math.max(x, root.querySelector(".axis-cell")?.getBoundingClientRect().right ?? x);
   return [...root.querySelectorAll(".day-timeline[data-drop]")].filter((timeline) => {
     const box = timeline.getBoundingClientRect();
-    return box.left + box.width / 2 < x;
+    return box.left + box.width / 2 < from;
   }).length;
 }
 
@@ -342,7 +349,7 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
 
   // Grid: hour labels, a column for each Day, then the Add Day column.
   const shownDays = phone && shownDay ? [shownDay] : trip.days;
-  const columns = phone ? "auto minmax(0, 1fr)" : `auto repeat(${trip.days.length}, minmax(var(--day-min), 1fr))${viewer ? "" : " var(--add-day-w)"}`;
+  const columns = phone ? "var(--hours-w) minmax(0, 1fr)" : `var(--hours-w) repeat(${trip.days.length}, minmax(var(--day-min), 1fr))${viewer ? "" : " var(--add-day-w)"}`;
   const deleting = pendingDelete;
 
   return (
@@ -525,7 +532,15 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
             footer={phone ? undefined : footer}
           />
           )}
-          <div className="days-grid" style={{ gridTemplateColumns: columns }}>
+          <div
+            className="days-grid"
+            style={{ gridTemplateColumns: columns }}
+            // The hour labels cast a shadow while Days are scrolled under them.
+            onScroll={(e) => e.currentTarget.classList.toggle("scrolled", e.currentTarget.scrollLeft > 0)}
+          >
+            {/* Above the hour labels, which stay put as the Days scroll under them. */}
+            <div className="axis-corner top" style={{ gridColumn: 1, gridRow: 1 }} />
+            <div className="axis-corner" style={{ gridColumn: 1, gridRow: 2 }} />
             <div className="axis-cell" style={{ gridColumn: 1, gridRow: 3 }}>
               <HourLabels range={range} />
             </div>

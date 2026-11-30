@@ -428,3 +428,6 @@
 .dayopt.hv{background:var(--pri-tint)}
 .dayopt.cur{font-weight:700}
 .daylist hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+
+/* ---------- pinned time axis while the Days scroll sideways (issue 11) ---------- */
+.gut.pinned{align-self:stretch;z-index:8;background:var(--surface);border-right:1px solid var(--border);box-shadow:6px 0 10px -6px rgba(22,34,59,.28)}

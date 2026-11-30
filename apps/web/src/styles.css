@@ -5769,8 +5769,8 @@ gmp-advanced-marker:focus-within .map-pin .map-pin-label,
 }
 
 /* ---------- Event images ---------- */
-/* On a tall Event card the picture, or the kind's icon tile, sits left of the text, centred with it. */
-.event-card > button.has-media {
+/* On a tall Event card with a picture, it sits left of the text, centred with it. */
+.event-card > button:has(> .event-thumb) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -5789,21 +5789,10 @@ gmp-advanced-marker:focus-within .map-pin .map-pin-label,
   object-fit: cover;
 }
 
-.event-card > button > .event-thumb-tile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Where the picture will be, while it loads. */
+.event-card > button > .event-thumb-loading {
   margin: 0;
-  border: 1px dashed var(--border);
-  background: var(--bg);
-  color: var(--ink);
-}
-
-.event-card .event-thumb-tile svg {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  background: none;
+  background: var(--surface2);
 }
 
 .image-section {

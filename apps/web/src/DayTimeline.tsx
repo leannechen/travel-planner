@@ -341,8 +341,8 @@ function EventCard({
         width: `${100 / columnCount}%`,
       }}
     >
-      <button type="button" ref={handleRef} onClick={onSelect} className={tall ? "has-media" : undefined}>
-        {/* Only a card tall enough has room for the picture, or the kind's icon in its place, next to the text (design 26). */}
+      <button type="button" ref={handleRef} onClick={onSelect}>
+        {/* Only a card tall enough has room for the picture next to the text (design 26). */}
         {tall && <EventThumb event={event} />}
         <div className="event-text">
           <strong>

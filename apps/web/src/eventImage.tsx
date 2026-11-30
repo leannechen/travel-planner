@@ -3,7 +3,6 @@ import { X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { getEventImage, getPlacePhoto } from "./api";
-import { KindIcon } from "./kinds";
 import { useT } from "./preferences";
 
 // The Trip the Events on screen belong to, which an image is read through (a Viewer reads through the
@@ -24,10 +23,10 @@ function forget(eventId: string, keep?: string) {
 }
 
 // The address to show an Event's uploaded image from, or undefined while it loads (or fails) and
-// when the Event has none.
-export function useEventImageUrl(event: { id: string; imageId: string | null }): string | undefined {
+// when the Event has none. `loading` is true until it is read or has failed.
+export function useEventImageUrl(event: { id: string; imageId: string | null }): { url: string | undefined; loading: boolean } {
   const tripId = useContext(TripIdContext);
-  const [loaded, setLoaded] = useState<{ key: string; url: string } | undefined>();
+  const [loaded, setLoaded] = useState<{ key: string; url: string | undefined } | undefined>();
   const key = event.imageId ? `${event.id}:${event.imageId}` : undefined;
 
   useEffect(() => {
@@ -44,30 +43,37 @@ export function useEventImageUrl(event: { id: string; imageId: string | null }):
     }
     pending.then(
       (url) => !cancelled && setLoaded({ key, url }),
-      () => undefined,
+      () => !cancelled && setLoaded({ key, url: undefined }),
     );
     return () => {
       cancelled = true;
     };
   }, [key, tripId, event.id]);
 
-  return key && loaded?.key === key ? loaded.url : undefined;
+  const current = key && loaded?.key === key ? loaded : undefined;
+  return { url: current?.url, loading: Boolean(key && tripId && !current) };
 }
 
 // The place photos asked for, by Event and place. The picture's address is short-lived, so an entry
 // is used for a few minutes only; "none" (null) is kept as well, so a place without a photo is not
 // asked again for every card. A failed request is forgotten, so it is tried again.
 const PHOTO_TTL_MS = 10 * 60 * 1000;
-const photos = new Map<string, { at: number; pending: Promise<PlacePhoto | null> }>();
+// `answer` is set once it is in, so a card drawn again knows at once.
+type PhotoEntry = { at: number; pending: Promise<PlacePhoto | null>; answer?: PlacePhoto | null };
+const photos = new Map<string, PhotoEntry>();
+const fresh = (entry: PhotoEntry | undefined) => (entry && Date.now() - entry.at < PHOTO_TTL_MS ? entry : undefined);
 
 function readPlacePhoto(tripId: string, eventId: string, placeId: string): Promise<PlacePhoto | null> {
   const key = `${eventId}:${placeId}`;
-  const known = photos.get(key);
-  if (known && Date.now() - known.at < PHOTO_TTL_MS) return known.pending;
-  const pending = Promise.resolve().then(() => getPlacePhoto(tripId, eventId));
-  photos.set(key, { at: Date.now(), pending });
-  pending.catch(() => photos.delete(key));
-  return pending;
+  const known = fresh(photos.get(key));
+  if (known) return known.pending;
+  const entry: PhotoEntry = { at: Date.now(), pending: Promise.resolve().then(() => getPlacePhoto(tripId, eventId)) };
+  photos.set(key, entry);
+  entry.pending.then(
+    (photo) => (entry.answer = photo),
+    () => photos.delete(key),
+  );
+  return entry.pending;
 }
 
 // The Google photo of the Event's place while `enabled` (the Event has no upload and the photo was not
@@ -94,7 +100,8 @@ export function usePlacePhoto(
     };
   }, [tripId, eventId, placeId, enabled]);
 
-  const current = enabled && key && answer?.key === key ? answer : undefined;
+  const kept = key ? fresh(photos.get(key))?.answer : undefined;
+  const current = !enabled || !key ? undefined : answer?.key === key ? answer : kept !== undefined ? { photo: kept } : undefined;
   return { photo: current?.photo ?? undefined, loading: Boolean(enabled && key && tripId && !current) };
 }
 
@@ -103,24 +110,25 @@ export type PictureEvent = Pick<Event, "id" | "imageId" | "placeId" | "placePhot
 export type Picture = { src: string; place?: PlacePhoto };
 
 // The Event's picture by the priority of PRD §3.2: its own upload, else the place's Google photo
-// unless that was taken off, else nothing (the kind's icon is shown instead).
-export function useEventPicture(event: PictureEvent): Picture | undefined {
+// unless that was taken off, else nothing. `loading` is true while one may still arrive.
+function usePictureState(event: PictureEvent): { picture: Picture | undefined; loading: boolean } {
   const upload = useEventImageUrl(event);
-  const { photo: place } = usePlacePhoto(event.id, event.placeId, !event.imageId && !event.placePhotoHidden);
-  if (event.imageId) return upload ? { src: upload } : undefined;
-  return place ? { src: place.photoUri, place } : undefined;
+  const place = usePlacePhoto(event.id, event.placeId, !event.imageId && !event.placePhotoHidden);
+  if (event.imageId) return { picture: upload.url ? { src: upload.url } : undefined, loading: upload.loading };
+  return { picture: place.photo ? { src: place.photo.photoUri, place: place.photo } : undefined, loading: place.loading };
 }
 
-// The picture on a tall Event card, or the kind's icon on a tile of the same size while there is none
-// (design 26). Decorative: the title is next to it.
-export function EventThumb({ event }: { event: PictureEvent & Pick<Event, "kind" | "transportLabel"> }) {
-  const picture = useEventPicture(event);
-  if (picture) return <img className="event-thumb" src={picture.src} alt="" draggable={false} />;
-  return (
-    <span className="event-thumb event-thumb-tile" aria-hidden="true">
-      <KindIcon kind={event.kind} transportLabel={event.transportLabel} size={24} />
-    </span>
-  );
+export const useEventPicture = (event: PictureEvent): Picture | undefined => usePictureState(event).picture;
+
+// The picture on a tall Event card, with an empty box of its size while it may still arrive, and
+// nothing when there is none: the card is then laid out like any other (design 26). Decorative: the
+// title is next to it.
+export function EventThumb({ event }: { event: PictureEvent }) {
+  const { picture, loading } = usePictureState(event);
+  // A picture the browser cannot load (a photo address that expired) leaves no box either.
+  const [broken, setBroken] = useState<string | undefined>();
+  if (picture) return picture.src === broken ? null : <img className="event-thumb" src={picture.src} alt="" draggable={false} onError={() => setBroken(picture.src)} />;
+  return loading ? <span className="event-thumb event-thumb-loading" aria-hidden="true" /> : null;
 }
 
 // Who took a place photo and where it can be seen on Google Maps, as Google's terms ask (PRD §3.2).

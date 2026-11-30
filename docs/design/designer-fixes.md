@@ -105,6 +105,10 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 - [x] The hour labels stay at the left edge while the Days scroll sideways: an opaque 52px column above Event cards and Day headers, with a right border (and a soft shadow once scrolled). The corner above it is opaque too (#49, new). Reason: without the hours a Day far to the right cannot be read.
 
+### 12 No placeholder tile on Event blocks
+
+- [x] A tall Event block without a picture has no icon tile: it is laid out like any other block (top-aligned, full width) (#26, #30). Not made optional. Reason: the kind icon before the title already says the kind, and a setting would be one more thing to decide for no new information. The Event panel's image area keeps its icon tile.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

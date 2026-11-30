@@ -40,7 +40,7 @@ export function EventImageSection({ event, kind, placeId, placePhotoHidden, pend
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<"image.wrongType" | "image.tooLarge" | undefined>();
-  const savedUrl = useEventImageUrl(event ?? { id: "", imageId: null });
+  const { url: savedUrl } = useEventImageUrl(event ?? { id: "", imageId: null });
   const removed = pending?.kind === "remove";
   const url = pending?.kind === "set" ? pending.url : removed ? undefined : savedUrl;
   // Saved and still loading: show the place of the picture, not the empty tile.

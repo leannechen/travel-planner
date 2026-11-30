@@ -60,7 +60,7 @@ Layout, left to right:
 ## 3. Components
 
 ### 3.1 Event block
-- Image: shown in the block when it is tall enough (thumbnail on the left, title, time and place on the right); it is the place's Google photo by default, the user's upload when replaced, or the kind's icon when there is none.
+- Image: shown in the block when it is tall enough (thumbnail on the left, title, time and place on the right); it is the place's Google photo by default, the user's upload when replaced, or nothing when there is none.
 - Variants for the four kinds, distinguishable by color and icon (palette to be chosen by design; it must work for color-blind users, so also rely on the icon).
 - Content by available height: title only (short), title and time (medium), image, title, time and place (tall).
 - Lodging renders as a thin banner at the top of its Day.

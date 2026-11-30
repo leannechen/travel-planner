@@ -40,13 +40,9 @@ export function MapView({ trip, selectedEventId, onSelectEvent, panelOpen, foote
         const place = places.get(marker.placeId);
         if (!place) return [];
         const { event } = marker;
-        const label =
-          marker.role === "departure"
-            ? t("map.departs", { name: place.name, time: formatMinute(event.startMinute) })
-            : marker.dayPosition === null
-              ? `${event.title} · ${t("area.backlog")}`
-              : `${event.title} · ${t("day.title", { n: marker.dayPosition })} · ${formatMinute(event.startMinute)}`;
-        return [{ marker, place, label }];
+        const detail = marker.dayPosition === null ? t("area.backlog") : `${t("day.title", { n: marker.dayPosition })} · ${formatMinute(event.startMinute)}`;
+        const label = marker.role === "departure" ? t("map.departs", { name: place.name, time: formatMinute(event.startMinute) }) : `${event.title} · ${detail}`;
+        return [{ marker, place, label, detail }];
       }),
     [plan, places, t],
   );

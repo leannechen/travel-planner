@@ -1,6 +1,7 @@
 import { importLibrary, setOptions } from "@googlemaps/js-api-loader";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { placeMapLabels } from "./mapLabels";
 import { lineColor, Pin, type SurfaceProps } from "./mapPins";
 import { usePreferences, useT } from "./preferences";
 
@@ -52,6 +53,36 @@ export function GoogleMapSurface({ markers, lines, selectedEventId, onSelect, fi
     };
   }, []);
 
+  const inset = useRef(rightInset);
+  inset.current = rightInset;
+  // Google puts a marker on screen a moment after it is made or the map moves.
+  const frame = useRef(0);
+  const placeLabels = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    // Markers not on screen yet are tried again for a while; one outside the view may never be.
+    let tries = 30;
+    const attempt = () => {
+      if (!box.current) return;
+      placeMapLabels(box.current, inset.current);
+      const waiting = overlays.current.markers.some((m) => !(m.content as Node | null)?.isConnected);
+      if (waiting && --tries > 0) frame.current = requestAnimationFrame(attempt);
+    };
+    frame.current = requestAnimationFrame(attempt);
+  }, []);
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    // After every pan, zoom and change of size.
+    const listener = map.current.addListener("idle", placeLabels);
+    return () => {
+      listener.remove();
+      cancelAnimationFrame(frame.current);
+    };
+  }, [ready, placeLabels]);
+  // The panel covers part of the map without moving it.
+  useEffect(() => {
+    if (ready) placeLabels();
+  }, [ready, rightInset, placeLabels]);
+
   // Draw the markers and lines again whenever they, or the selection, change.
   useEffect(() => {
     const current = map.current;
@@ -77,6 +108,7 @@ export function GoogleMapSurface({ markers, lines, selectedEventId, onSelect, fi
     for (const placed of markers) {
       const selected = placed.marker.event.id === selectedEventId;
       const content = document.createElement("div");
+      content.className = "map-pin-content";
       content.innerHTML = renderToStaticMarkup(<Pin placed={placed} selected={selected} />);
       const marker = new google.maps.marker.AdvancedMarkerElement({
         map: current,
@@ -85,18 +117,30 @@ export function GoogleMapSurface({ markers, lines, selectedEventId, onSelect, fi
         title: placed.label,
         gmpClickable: true,
         zIndex: selected ? 2 : 1,
+        // The pin's center, not its bottom edge, is on the place.
+        anchorLeft: "-50%",
+        anchorTop: "-50%",
       });
+      // A hovered or focused marker's label shows above its neighbors.
+      const raised = { pointer: false, focus: false };
+      const raise = (by: keyof typeof raised, on: boolean) => () => {
+        raised[by] = on;
+        marker.zIndex = raised.pointer || raised.focus ? 3 : selected ? 2 : 1;
+      };
+      marker.addEventListener("pointerenter", raise("pointer", true));
+      marker.addEventListener("pointerleave", raise("pointer", false));
+      marker.addEventListener("focusin", raise("focus", true));
+      marker.addEventListener("focusout", raise("focus", false));
       marker.addEventListener("gmp-click", () => select.current(placed.marker.event.id));
       next.markers.push(marker);
     }
     overlays.current = next;
-  }, [ready, markers, lines, selectedEventId]);
+    placeLabels();
+  }, [ready, markers, lines, selectedEventId, placeLabels]);
 
   // Fit the markers when the filter changes, not on every selection.
   const latest = useRef(markers);
   latest.current = markers;
-  const inset = useRef(rightInset);
-  inset.current = rightInset;
   useEffect(() => {
     const current = map.current;
     if (!ready || !current || latest.current.length === 0) return;

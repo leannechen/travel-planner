@@ -92,6 +92,10 @@ Reported in production. Design is done; the app code is built from the notes bel
 - [ ] Optional, outside the code: a cloud map style on the Map ID (Google Cloud console > Google Maps Platform > Map styles) that hides business and other POI icons and labels (keep parks and stations) and lowers road and land saturation.
 - [ ] Open: the app's `--d2` to `--d5` are pale and its white pin numbers are hard to read; the design's Day colors (`hf.css`) are dark.
 
+### 08 Name labels on the map
+
+- [x] Every pin shows its Event title by default (`.mlabel`): one line, cut at 168px, right of the pin, flipped left when the right side is taken, hidden when both are (hover, focus or selection shows it). The selected pin's label is dark, wraps to 240px and adds "Day N · time" (or "Backlog"). A Transport departure pin has no label until hovered or selected (#06, #30). Reason: names without hovering, while pins never move or disappear for the sake of a label.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

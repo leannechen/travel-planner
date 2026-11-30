@@ -3,7 +3,14 @@ import { Bookmark } from "lucide-react";
 import { KindIcon } from "./kinds";
 
 // What a map surface draws, with the place coordinates looked up and the label text translated.
-export type PlacedMarker = { marker: MapMarker; place: Place; label: string };
+export type PlacedMarker = {
+  marker: MapMarker;
+  place: Place;
+  // What the marker is called: for screen readers and tooltips, and a departure's name label.
+  label: string;
+  // The selected name label's second line: the Day and time, or the Backlog.
+  detail: string;
+};
 export type PlacedLine = { line: MapLine; from: Place; to: Place };
 
 export type SurfaceProps = {
@@ -36,14 +43,17 @@ export function BacklogIcon({ size }: { size: number }) {
   return <Bookmark size={size} fill="currentColor" aria-hidden="true" />;
 }
 
-// One marker: the Day's number in a circle colored by Day; the Backlog's mark in a rounded square; the
-// transport icon for a departure. The selected one also shows its label. Used by both map surfaces
-// (Google renders it to static markup for its marker content), so it must stay free of state.
+// One marker: the Day's number in a circle colored by Day; the Backlog's mark in a rounded square;
+// the transport icon for a departure. Its name label is the Event's title, with a second line when
+// selected; a departure's shows only when selected, hovered or focused. Where a label goes is
+// decided after drawing (mapLabels.ts). The element is exactly as big as the pin, so its center is
+// the place. Used by both map surfaces (Google renders it to static markup for its marker content),
+// so it must stay free of state.
 export function Pin({ placed, selected }: { placed: PlacedMarker; selected: boolean }) {
-  const { marker, label } = placed;
+  const { marker, label, detail } = placed;
   const kind = marker.role === "departure" ? "departure" : marker.dayId === null ? "backlog" : "day";
   return (
-    <span className={`map-pin ${kind}${selected ? " selected" : ""}`} style={dayColorStyle(marker.dayPosition)}>
+    <span className={`map-pin ${kind}${selected ? " selected" : ""}`} style={dayColorStyle(marker.dayPosition)} data-day={marker.dayPosition ?? undefined} data-order={marker.order ?? undefined}>
       <span className="map-pin-dot">
         {kind === "departure" ? (
           <KindIcon kind="transport" transportLabel={marker.event.transportLabel} size={13} />
@@ -53,7 +63,10 @@ export function Pin({ placed, selected }: { placed: PlacedMarker; selected: bool
           <BacklogIcon size={14} />
         )}
       </span>
-      {selected && <span className="map-pin-label">{label}</span>}
+      <span className={kind === "departure" && !selected ? "map-pin-label hover-only" : "map-pin-label"} aria-hidden="true">
+        <span className="name">{kind === "departure" ? label : marker.event.title}</span>
+        {selected && kind !== "departure" && <small>{detail}</small>}
+      </span>
     </span>
   );
 }

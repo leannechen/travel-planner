@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { placeMapLabels } from "./mapLabels";
 import { lineColor, Pin, type SurfaceProps } from "./mapPins";
 import { useT } from "./preferences";
 
@@ -19,6 +20,11 @@ export function FakeMapSurface({ markers, lines, selectedEventId, onSelect, righ
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  // Pins move with the places, the selection and the size, so the labels are placed after each draw.
+  useLayoutEffect(() => {
+    if (box.current) placeMapLabels(box.current, rightInset);
+  });
 
   const points = [...markers.map((m) => m.place), ...lines.flatMap((l) => [l.from, l.to])];
   const lats = points.map((p) => p.lat);

@@ -4275,18 +4275,103 @@ main.has-panel .topbar {
   outline-offset: 2px;
 }
 
+/* The marker is as big as its pin; the label hangs beside it. */
+.map-pin-content,
+.map-pin-button {
+  line-height: 0;
+}
+
+/* The name label (design 06). */
 .map-pin-label {
   position: absolute;
-  top: 100%;
-  margin-top: 6px;
-  padding: 4px 8px;
+  top: 50%;
+  left: calc(100% + 4px);
+  width: max-content;
+  max-width: 168px;
+  padding: 2px 7px;
+  border: 1px solid rgba(22, 34, 59, 0.2);
   border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--sh-pop);
-  font-size: 13px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--map-ink);
+  box-shadow: 0 1px 4px rgba(22, 34, 59, 0.25);
+  font-size: 12px;
   font-weight: 600;
+  line-height: 18px;
+  text-align: left;
   white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.map-pin[data-side="left"] .map-pin-label {
+  right: calc(100% + 4px);
+  left: auto;
+}
+
+/* Past the ring around the selected pin. */
+.map-pin.selected .map-pin-label {
+  left: calc(100% + 9px);
+}
+
+.map-pin.selected[data-side="left"] .map-pin-label {
+  right: calc(100% + 9px);
+  left: auto;
+}
+
+/* Hidden, not removed, so it can still be measured. Not shown before it has a place either. */
+.map-pin:not([data-label]) .map-pin-label,
+.map-pin[data-label="hidden"] .map-pin-label,
+.map-pin-label.hover-only {
+  visibility: hidden;
+}
+
+.map-pin-label .name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-pin.backlog .map-pin-label {
+  border: 1px dashed var(--map-backlog);
+  color: var(--map-backlog);
+}
+
+.map-pin.selected .map-pin-label {
+  max-width: 240px;
+  padding: 5px 10px;
+  border: 1px solid var(--map-ink);
+  background: var(--map-ink);
+  color: #fff;
+  font-size: 13px;
+  white-space: normal;
+}
+
+.map-pin-label small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* Hovered or focused, the whole label shows. */
+.map-pin-content:hover .map-pin .map-pin-label,
+gmp-advanced-marker:focus-visible .map-pin .map-pin-label,
+gmp-advanced-marker:focus-within .map-pin .map-pin-label,
+.map-pin-button:hover .map-pin .map-pin-label,
+.map-pin-button:focus-visible .map-pin .map-pin-label {
+  visibility: visible;
+  max-width: 240px;
+  white-space: normal;
+}
+
+.measuring .map-pin:not(.selected) .map-pin-label {
+  max-width: 168px !important;
+  white-space: nowrap !important;
+}
+
+.map-pin-button:hover,
+.map-pin-button:focus-visible {
+  /* Over the neighbors, whose z-index is set on the element. */
+  z-index: 3 !important;
 }
 
 .map-legend .map-pin-dot {

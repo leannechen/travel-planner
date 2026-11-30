@@ -51,13 +51,22 @@ describe("Map View", () => {
     expect(backlog.querySelector("svg")).toBeTruthy();
     expect(backlog.textContent).toBe("");
     const dayPin = within(map).getByRole("button", { name: /Visit temple/ });
-    expect(dayPin.textContent).toBe("1");
+    expect(dayPin.querySelector(".map-pin-dot")!.textContent).toBe("1");
     // The number takes the color that reads on the Day's color.
     expect(dayPin.querySelector<HTMLElement>(".map-pin")!.style.getPropertyValue("--pin-ink")).toBe("var(--d1-ink)");
     const row = within(screen.getByRole("complementary")).getByRole("button", { name: /Lunch at market/ });
     expect(row.closest<HTMLElement>(".map-group")!.style.getPropertyValue("--pin-ink")).toBe("var(--d2-ink)");
     // The ninth Day starts the colors again.
     expect(dayColorStyle(9)["--pin-ink"]).toBe("var(--d1-ink)");
+  });
+
+  it("labels a marker with the Event's title, adding the Day and time to the selected one", async () => {
+    setup(temple.id);
+    const map = screen.getByTestId("fake-map");
+    const label = async (name: RegExp) => (await within(map).findByRole("button", { name })).querySelector(".map-pin-label")!;
+    expect((await label(/Lunch at market/)).textContent).toBe("Lunch at market");
+    expect((await label(/Maybe the park/)).textContent).toBe("Maybe the park");
+    expect((await label(/Visit temple/)).textContent).toBe("Visit templeDay 1 · 09:00");
   });
 
   it("opens the Event when its marker or its list row is clicked", async () => {

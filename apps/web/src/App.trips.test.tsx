@@ -111,7 +111,7 @@ describe("one Trip at a time", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^Blank Trip/ }));
     await userEvent.type(await screen.findByLabelText("Trip title"), "Seoul");
     await userEvent.click(screen.getByRole("button", { name: "Create Trip" }));
-    expect(createTrip).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: null, days: 1 });
+    expect(createTrip).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: null, days: 3 });
     expect(await screen.findByText("Gyeongbokgung")).toBeTruthy();
   });
 
@@ -168,6 +168,18 @@ describe("one Trip at a time", () => {
       expect(await screen.findByText("Din Tai Fung")).toBeTruthy();
       await waitFor(() => expect(screen.queryByLabelText(/^Title/)).toBeNull());
     });
+  });
+});
+
+describe("the first Trip", () => {
+  it("is made with 3 Days from the form that only asks for a title", async () => {
+    vi.mocked(listTrips).mockResolvedValue([]);
+    vi.mocked(createTrip).mockResolvedValue(kyoto);
+    // A guest with no Trip yet.
+    renderApp(<App />);
+    await userEvent.type(await screen.findByRole("textbox", { name: "Trip title" }), "Seoul");
+    await userEvent.click(screen.getByRole("button", { name: "Create trip" }));
+    expect(createTrip).toHaveBeenCalledWith({ title: "Seoul", days: 3 });
   });
 });
 

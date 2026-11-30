@@ -54,7 +54,7 @@ describe("Trip list", () => {
     await userEvent.type(screen.getByLabelText("Trip title"), "Seoul");
     await userEvent.click(screen.getByLabelText("Walk"));
     await userEvent.click(create);
-    expect(onCreate).toHaveBeenCalledWith({ title: "Seoul", travelMode: "walk", startDate: null, days: 1 });
+    expect(onCreate).toHaveBeenCalledWith({ title: "Seoul", travelMode: "walk", startDate: null, days: 3 });
   });
 
   it("starts a new Trip on public transit by default", async () => {
@@ -63,7 +63,7 @@ describe("Trip list", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Blank Trip/ }));
     await userEvent.type(screen.getByLabelText("Trip title"), "Seoul");
     await userEvent.click(screen.getByRole("button", { name: "Create Trip" }));
-    expect(onCreate).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: null, days: 1 });
+    expect(onCreate).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: null, days: 3 });
   });
 
   it("closes with the Close button", async () => {
@@ -90,7 +90,7 @@ describe("Trip list", () => {
     await userEvent.type(screen.getByLabelText("Trip title"), "Seoul");
     fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: "2026-11-03" } });
     await userEvent.click(screen.getByRole("button", { name: "Create Trip" }));
-    expect(onCreate).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: "2026-11-03", days: 1 });
+    expect(onCreate).toHaveBeenCalledWith({ title: "Seoul", travelMode: "transit", startDate: "2026-11-03", days: 3 });
   });
 
   it("closes with a click on the dimmed page behind the sheet on a phone", async () => {

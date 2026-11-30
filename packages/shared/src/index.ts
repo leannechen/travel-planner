@@ -196,6 +196,8 @@ export const tripSchema = z.object({
 
 // The most Days a Trip may hold: when it is made, when Days are added and when a backup is imported.
 export const MAX_TRIP_DAYS = 100;
+// How many Days the forms for a Blank Trip start with.
+export const DEFAULT_TRIP_DAYS = 3;
 export const createTripInputSchema = z.object({
   title,
   travelMode: travelModeSchema.optional(),

@@ -73,7 +73,7 @@ Reported in production. A ticked item is designed; all ticked items below were b
 
 ### 03 Blank Trip: number of days
 
-- [x] Blank Trip has a "Number of days" stepper (`.stp`) between Start date and Default travel mode: default 1, range 1 to 100 (the per-Trip Day limit), typing allowed. Reason: one control that works with or without a start date (#24 desktop, #24b phone). Zh: 天數.
+- [x] Blank Trip has a "Number of days" stepper (`.stp`) between Start date and Default travel mode: default 3 (changed from 1 on 2026-11-30), range 1 to 100 (the per-Trip Day limit), typing allowed. Reason: one control that works with or without a start date (#24 desktop, #24b phone). Zh: 天數.
 
 ### 04 One add control per Day header
 

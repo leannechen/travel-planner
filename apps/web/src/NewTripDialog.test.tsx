@@ -122,9 +122,12 @@ describe("the number of days of a Blank Trip", () => {
   const field = () => screen.getByRole("spinbutton", { name: "Number of days" }) as HTMLInputElement;
   const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
-  it("starts at 1, is changed with the buttons or by typing, and is sent along", async () => {
+  it("starts at 3, is changed with the buttons or by typing, and is sent along", async () => {
     const { onCreate } = open();
     await userEvent.type(screen.getByRole("textbox", { name: "Trip title" }), "Seoul");
+    expect(field().value).toBe("3");
+    await userEvent.click(button("One day fewer"));
+    await userEvent.click(button("One day fewer"));
     expect(field().value).toBe("1");
     expect(button("One day fewer").disabled).toBe(true);
     await userEvent.click(button("One day more"));

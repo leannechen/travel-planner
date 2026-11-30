@@ -1,4 +1,4 @@
-import { MAX_BACKUP_BYTES, MAX_START_YEAR, MAX_TRIP_DAYS, MIN_START_YEAR, startDateSchema, type CreateTripInput, type TravelMode } from "@travel-planner/shared";
+import { DEFAULT_TRIP_DAYS, MAX_BACKUP_BYTES, MAX_START_YEAR, MAX_TRIP_DAYS, MIN_START_YEAR, startDateSchema, type CreateTripInput, type TravelMode } from "@travel-planner/shared";
 import { ChevronLeft, ChevronRight, FileText, Minus, Plus, Sparkles, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "./api";
@@ -35,7 +35,7 @@ export function NewTripDialog({ onCreate, onCancel, generation, onImport, onImpo
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
   // As typed, so the field can be emptied while writing a new number.
-  const [dayCount, setDayCount] = useState("1");
+  const [dayCount, setDayCount] = useState(String(DEFAULT_TRIP_DAYS));
   const [mode, setMode] = useState<TravelMode>("transit");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);

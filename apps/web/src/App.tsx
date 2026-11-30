@@ -1,4 +1,5 @@
 import {
+  DEFAULT_TRIP_DAYS,
   adjacentDayId,
   allEvents,
   axisRange,
@@ -1043,7 +1044,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     <>
     <main className={selectedTrip ? "has-panel" : undefined}>
       {!trip && banners}
-      {trips?.length === 0 && <TitleForm label={t("app.tripTitle")} submitLabel={t("app.createTrip")} onSubmit={(title) => handleCreateTrip({ title })} />}
+      {trips?.length === 0 && <TitleForm label={t("app.tripTitle")} submitLabel={t("app.createTrip")} onSubmit={(title) => handleCreateTrip({ title, days: DEFAULT_TRIP_DAYS })} />}
       {/* An expired session already has its banner. */}
       {error && !expired && <p role="alert">{error}</p>}
       {saveError && !expired && <p role="alert">{saveError}</p>}

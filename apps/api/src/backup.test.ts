@@ -191,6 +191,7 @@ describe("importing a backup", () => {
     expect(res.status).toBe(201);
     const copy = tripSchema.parse(await json(res));
     expect(copy.legs).toMatchObject([{ durationMinutes: null }]);
-    expect(await remainingUsage(app.db, caller, "lookup")).toBe(1);
+    // What was not used is given back after the answer is sent, so it may take a moment.
+    await expect.poll(() => remainingUsage(app.db, caller, "lookup")).toBe(1);
   });
 });

@@ -26,6 +26,16 @@ design/
 - Export: `node scripts/export-design.mjs [NN ...]` re-exports the named screens (or all) into `png/` at 2x, using the size in `canvas.json`. Screens whose current image is WebP are written as WebP.
 - The local files are the source of truth. The design is no longer edited in Claude Design, so `canvas.json` is kept in sync by hand when a screen is added or resized.
 
+## Working with the designer agent
+
+Design changes are made by the `designer` agent (a user-level Claude Code agent, installed at `~/.claude/agents/designer.md`). It keeps no memory between sessions; this folder is its memory.
+
+1. **Hand off the work.** The main conversation delegates design tasks to it (see `CLAUDE.md`), or say "use designer" explicitly.
+2. **What it does.** It reads this README, the design brief and spec, and `designer-fixes.md`; edits `source/*.dc.html`; keeps `canvas.json` in sync; exports the images; updates the screen table below and the to-do list; and tells you how to preview.
+3. **Check the result.** Run `scripts/preview-design.sh` and open `http://localhost:4173/NN-name.dc.html`, or look at the image in `png/`.
+4. **Give feedback in the same conversation**, for example "the Save button in 04 is too small". If the conversation gets long, start a new one: the agent picks up again from `designer-fixes.md`, so you do not need to repeat the background.
+5. **When you are happy,** commit the changes yourself. You can also ask the main conversation to list the design changes the developers must build.
+
 ## Images
 
 All images in `png/` are exported at **2x** (twice the CSS pixel width and height). Divide pixel measurements by 2 to get CSS pixels. `16-landing`, `16b`, `16c`, `16d`, `26-event-image`, `36-login-hosted`, `39-logout` and `41-invite-editor` are WebP instead of PNG to keep the repo small because they contain large photos. Screen sizes in the table below are in CSS pixels.

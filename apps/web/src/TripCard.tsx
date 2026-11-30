@@ -9,6 +9,7 @@ import {
   isHoldingArea,
   minuteAtOffset,
   moveBy,
+  moveToGap,
   moveEvent,
   planDayDeletion,
   pxToMinutes,
@@ -25,6 +26,7 @@ import {
 import { CalendarDays, ChevronDown, Eye, CircleHelp, Lock, Map as MapIcon, Plus, Settings, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { deleteDay, insertDay, reorderDays, restoreDay } from "./api";
+import { DayHeader, dayDragId, draggedDayId } from "./DayHeader";
 import { DayMenu } from "./DayMenu";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { previewDrop, type DropPreview } from "./dropPreview";
@@ -109,6 +111,17 @@ function dropTargetAt(root: HTMLElement, x: number, y: number, draggedId: string
   return undefined;
 }
 
+// The gap between Days that the pointer is over: 0 before the first Day, N after the last. None
+// when the pointer has left the Days, so letting go there moves nothing.
+function dayGapAt(root: HTMLElement, { x, y }: { x: number; y: number }) {
+  const grid = root.querySelector(".days-grid")!.getBoundingClientRect();
+  if (x < grid.left || x > grid.right || y < grid.top || y > grid.bottom) return undefined;
+  return [...root.querySelectorAll(".day-timeline[data-drop]")].filter((timeline) => {
+    const box = timeline.getBoundingClientRect();
+    return box.left + box.width / 2 < x;
+  }).length;
+}
+
 export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onShare, onDaysChange, selectedEventId, draft, onSelectEvent: selectEventProp, onCreateAt: createAtProp, onAddToBacklog: addToBacklogProp, onMove: moveProp, onCreateLeg, onChangeLegMode, onSetLegDuration, onDeleteLeg, onToast, notesOpen, onToggleNotes, onShowShortcuts, footer, onAddTodo, onToggleTodo, onDeleteTodo, account, collaborators, banner, readOnly: readOnlyProp = false, viewer = false }: Props) {
   const t = useT();
   const { language } = usePreferences();
@@ -130,6 +143,10 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
   const setToast = onToast;
   // The area or Day a dragged Event is over.
   const [dropTarget, setDropTarget] = useState<string | undefined>();
+  // A Day being dragged by its header, and the gap it would drop into.
+  const [dayDrag, setDayDrag] = useState<{ dayId: string; gap: number | undefined } | undefined>();
+  // The last Day move, announced to screen readers.
+  const [movedDay, setMovedDay] = useState<{ dayId: string; from: number; to: number } | undefined>();
   // Where the dragged Event would land (its time, Day or area), shown on its card.
   const [dropPreview, setDropPreview] = useState<DropPreview | undefined>();
 
@@ -148,6 +165,30 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
       setBusy(false);
     }
   }
+
+  // The control of the moved Day's header that had the focus, to give it back once.
+  const refocus = useRef<HTMLElement | undefined>(undefined);
+  // Moves a Day to where `order` puts it.
+  function moveDay(dayId: string, order: string[]) {
+    const from = trip.days.findIndex((d) => d.id === dayId) + 1;
+    const to = order.indexOf(dayId) + 1;
+    if (from === to || busy) return;
+    setMovedDay(undefined);
+    const focused = document.activeElement as HTMLElement | null;
+    refocus.current = focused?.closest(`.day-head[data-day-id="${dayId}"]`) ? focused : undefined;
+    void changeDays(async () => {
+      const days = await reorderDays(trip.id, order);
+      setMovedDay({ dayId, from, to });
+      return days;
+    });
+  }
+  // Moving the header in the page can drop the focus from its handle.
+  useEffect(() => {
+    // Waits until the new order is drawn.
+    if (!movedDay || trip.days.findIndex((d) => d.id === movedDay.dayId) + 1 !== movedDay.to) return;
+    if (document.activeElement === document.body) refocus.current?.focus();
+    refocus.current = undefined;
+  }, [movedDay, trip.days]);
 
   // An empty Day goes at once; one with Events asks first. Either way the toast offers Undo.
   function requestDelete(day: Day) {
@@ -301,7 +342,7 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
 
   // Grid: hour labels, a column for each Day, then the Add Day column.
   const shownDays = phone && shownDay ? [shownDay] : trip.days;
-  const columns = phone ? "auto minmax(0, 1fr)" : `auto repeat(${trip.days.length}, minmax(14rem, 1fr))${viewer ? "" : " var(--add-day-w)"}`;
+  const columns = phone ? "auto minmax(0, 1fr)" : `auto repeat(${trip.days.length}, minmax(var(--day-min), 1fr))${viewer ? "" : " var(--add-day-w)"}`;
   const deleting = pendingDelete;
 
   return (
@@ -384,6 +425,9 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
       </div>
       {banner}
       {error && <p role="alert">{error}</p>}
+      <p className="visually-hidden" aria-live="polite">
+        {movedDay ? t("day.moved", { from: movedDay.from, to: movedDay.to }) : ""}
+      </p>
       {phone && view === "schedule" && (
         <nav className="day-tabs" aria-label={t("day.tabs")}>
           {trip.days.map((day) => (
@@ -420,7 +464,7 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
       ) : (
       <DragDropProvider
         sensors={readOnly ? [] : sensors}
-        plugins={(defaults) => [...defaults.filter((p) => p !== Accessibility), accessibility(events, t)]}
+        plugins={(defaults) => [...defaults.filter((p) => p !== Accessibility), accessibility([...events, ...trip.days.map((d) => ({ id: dayDragId(d.id), title: t("day.title", { n: d.position }) }))], t)]}
         onDragMove={(_, manager) => {
           // The library writes the new pointer position after this callback runs, so the state is
           // read a frame later, when it is the one a drop would use. A frame that comes after the
@@ -429,6 +473,12 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
             const operation = manager.dragOperation;
             if (!operation.status.dragging || !operation.source) return;
             const pointer = operation.position.current;
+            const day = draggedDayId(String(operation.source.id));
+            if (day) {
+              const gap = dayGapAt(root.current!, pointer);
+              setDayDrag((current) => (current?.dayId === day && current.gap === gap ? current : { dayId: day, gap }));
+              return;
+            }
             const target = dropTargetAt(root.current!, pointer.x, pointer.y, String(operation.source.id));
             setDropTarget(target);
             const dragged = events.find((e) => e.id === operation.source?.id);
@@ -441,6 +491,13 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
           endGesture();
           setDropTarget(undefined);
           setDropPreview(undefined);
+          setDayDrag(undefined);
+          const day = draggedDayId(String(operation.source?.id));
+          if (day) {
+            const gap = dayGapAt(root.current!, operation.position.current);
+            if (!canceled && gap !== undefined) moveDay(day, moveToGap(dayIds, day, gap));
+            return;
+          }
           const event = events.find((e) => e.id === operation.source?.id);
           if (canceled || !event) return;
           const pointer = operation.position.current;
@@ -472,16 +529,18 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
             <div className="axis-cell" style={{ gridColumn: 1, gridRow: 3 }}>
               <HourLabels range={range} />
             </div>
-            {shownDays.map((day, index) => {
+            {shownDays.flatMap((day, index) => {
               const dayColumn = 2 + index;
               return [
-                <section
+                <DayHeader
                   key={`head-${day.id}`}
-                  className="day-head"
-                  // The N shortcut adds to the Day whose header has the focus.
-                  data-day-id={day.id}
-                  aria-label={t("day.title", { n: day.position })}
-                  style={{ gridColumn: dayColumn, gridRow: 1 }}
+                  dayId={day.id}
+                  position={day.position}
+                  column={dayColumn}
+                  movable={!phone && !viewer}
+                  readOnly={readOnly}
+                  busy={busy}
+                  onMoveBy={(by) => moveDay(day.id, moveBy(dayIds, day.id, by))}
                 >
                   <h3>
                     {t("day.title", { n: day.position })}
@@ -503,13 +562,13 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
                       disabled={readOnly}
                       phone={phone}
                       onAddEvent={() => onCreateAt(day.id, DEFAULT_START_MINUTE)}
-                      onMove={(by) => changeDays(() => reorderDays(trip.id, moveBy(dayIds, day.id, by)))}
+                      onMove={(by) => moveDay(day.id, moveBy(dayIds, day.id, by))}
                       onInsert={addDay}
                       onDelete={() => requestDelete(day)}
                     />
                   )}
-                </section>,
-                <div key={`banners-${day.id}`} style={{ gridColumn: dayColumn, gridRow: 2 }}>
+                </DayHeader>,
+                <div key={`banners-${day.id}`} className={dayDrag?.dayId === day.id ? "day-source" : undefined} style={{ gridColumn: dayColumn, gridRow: 2 }}>
                   <LodgingBanners
                     position={day.position}
                     stays={stays}
@@ -517,7 +576,7 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
                     onSelectEvent={onSelectEvent}
                   />
                 </div>,
-                <div key={`axis-${day.id}`} style={{ gridColumn: dayColumn, gridRow: 3 }}>
+                <div key={`axis-${day.id}`} className={dayDrag?.dayId === day.id ? "day-source" : undefined} style={{ gridColumn: dayColumn, gridRow: 3 }}>
                   <DayTimeline
                     dayId={day.id}
                     events={onAxis(day)}
@@ -547,6 +606,13 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
                 </div>
                 <div className="add-day-line" style={{ gridColumn: 2 + lastPosition, gridRow: "2 / 4" }} />
               </>
+            )}
+            {dayDrag?.gap !== undefined && moveToGap(dayIds, dayDrag.dayId, dayDrag.gap).some((id, i) => id !== dayIds[i]) && (
+              // At the left edge of the Day after the gap; after the last Day, at the right edge of that one.
+              <div
+                className={dayDrag.gap === lastPosition ? "day-insert-line end" : "day-insert-line"}
+                style={{ gridColumn: 2 + Math.min(dayDrag.gap, lastPosition - 1), gridRow: "1 / 4" }}
+              />
             )}
           </div>
           {!viewer && (!phone || drawer === "todos") && <TodosPanel id={phone ? `drawer-${trip.id}` : undefined} trip={trip} readOnly={readOnly} onSelectEvent={phone ? selectFromDrawer : onSelectEvent} onAdd={onAddTodo} onToggle={onToggleTodo} onDelete={onDeleteTodo} />}

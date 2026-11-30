@@ -104,7 +104,7 @@ export class RoundSnapY extends Modifier {
 
 // Keyboard dragging is off, so screen reader users are pointed to the panel's fields. The
 // library's default texts promise keyboard dragging and read out the Event's id.
-export function accessibility(events: Event[], t: (key: MessageKey, params?: Params) => string) {
+export function accessibility(events: Pick<Event, "id" | "title">[], t: (key: MessageKey, params?: Params) => string) {
   const title = (operation: DragOperation) =>
     events.find((e) => e.id === operation.source?.id)?.title ?? t("drag.event");
   return Accessibility.configure({

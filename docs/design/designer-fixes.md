@@ -81,6 +81,11 @@ Reported in production. Design is done; the app code is built from the notes bel
 - [x] Day menu: **Add Event** (new, first), Move earlier, Move later, Insert Day before, Insert Day after, Delete Day (#11 desktop, #14 phone sheet). Reason: a Day can still be inserted at any position (PRD §3.1), and keyboard, touch and screen-reader users keep a labelled way to add an Event. Zh: 新增事件、往前移、往後移、在前面插入一天、在後面插入一天、刪除這天.
 - [x] One **Add Day** button (`.add-day` in a `.add-day-col`, 132px) after the last Day (#11). Phone keeps the "+" at the end of the Day tabs. Zh: 新增一天.
 
+### 05 Day width and the drag handle
+
+- [x] Minimum Day width `--day-min` 260px; header text never wraps. Above the minimum the Days share the width; below it the grid scrolls sideways. At 1440px this starts at 4 Days with both side panels open and at 5 with both collapsed (#11 shows the narrowest header; the other boards keep 280px Days). Reason: 260px fits handle, "第 10 天", date with weekday and menu in both languages, and keeps Event titles readable.
+- [x] No "<" ">" buttons on desktop: Days move by the drag handle (#11, #12, drawn since the first design and not built), by the Day menu, or with Alt+←/→ while the handle has focus. Phone has no handle.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

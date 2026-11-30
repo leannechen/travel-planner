@@ -38,6 +38,10 @@ export const en = {
 
   "day.title": "Day {n}",
   "day.menu": "Day {n} menu",
+  "day.moveHandle": "Move Day {n}",
+  "day.dragHint": "Drag to move this Day",
+  "day.moveHint": "Move this Day ({keys})",
+  "day.moved": "Day {from} moved to Day {to}",
   "day.insertBefore": "Insert Day before",
   "day.insertAfter": "Insert Day after",
   "day.limit": "A Trip can have at most {max} Days.",
@@ -325,6 +329,7 @@ export const en = {
   "shortcuts.title": "Keyboard shortcuts",
   "shortcuts.hint": "Single keys work when no text field has focus.",
   "shortcuts.group.Events": "Events",
+  "shortcuts.group.Days": "Days",
   "shortcuts.group.Selection": "Selection",
   "shortcuts.group.Anywhere": "Anywhere",
   "shortcut.new-event": "New Event on the focused or selected Day",
@@ -335,6 +340,7 @@ export const en = {
   "shortcut.day": "Move the selected Event to the previous or next Day",
   "shortcut.move": "Select another Event",
   "shortcut.clear": "Clear the selection, or close the panel",
+  "shortcut.move-day": "Move the focused Day earlier or later",
   "shortcut.notes": "Open or close Notes",
   "shortcut.help": "Show this list",
 
@@ -567,6 +573,10 @@ export const zh: Record<FullKey, string> = {
 
   "day.title": "第 {n} 天",
   "day.menu": "第 {n} 天的選單",
+  "day.moveHandle": "移動第 {n} 天",
+  "day.dragHint": "拖曳以移動這一天",
+  "day.moveHint": "移動這一天（{keys}）",
+  "day.moved": "第 {from} 天已移到第 {to} 天",
   "day.insertBefore": "在前面插入一天",
   "day.insertAfter": "在後面插入一天",
   "day.limit": "一趟旅程最多 {max} 天。",
@@ -854,6 +864,7 @@ export const zh: Record<FullKey, string> = {
   "shortcuts.title": "鍵盤快捷鍵",
   "shortcuts.hint": "單鍵快捷鍵只在沒有文字欄位取得焦點時有效。",
   "shortcuts.group.Events": "事件",
+  "shortcuts.group.Days": "天",
   "shortcuts.group.Selection": "選取",
   "shortcuts.group.Anywhere": "任何地方",
   "shortcut.new-event": "在聚焦或選取中的那天新增事件",
@@ -864,6 +875,7 @@ export const zh: Record<FullKey, string> = {
   "shortcut.day": "把選取的事件移到前一天或後一天",
   "shortcut.move": "選取其他事件",
   "shortcut.clear": "取消選取，或關閉面板",
+  "shortcut.move-day": "將聚焦中的天往前或往後移",
   "shortcut.notes": "開啟或關閉筆記",
   "shortcut.help": "顯示這份清單",
 

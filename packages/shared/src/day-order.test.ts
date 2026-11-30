@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insertAt, isReorderOf, moveBy, removeId } from "./day-order";
+import { insertAt, isReorderOf, moveBy, moveToGap, removeId } from "./day-order";
 
 describe("insertAt", () => {
   it("inserts at a 1-based position and shifts later items", () => {
@@ -61,5 +61,19 @@ describe("isReorderOf", () => {
     expect(isReorderOf(["a", "b"], ["a"])).toBe(false);
     expect(isReorderOf(["a", "b"], ["a", "b", "c"])).toBe(false);
     expect(isReorderOf(["a", "b"], ["a", "a"])).toBe(false);
+  });
+});
+
+describe("dropping a Day into a gap", () => {
+  it("moves it there, counting gaps from before the first Day", () => {
+    expect(moveToGap(["a", "b", "c", "d"], "a", 3)).toEqual(["b", "c", "a", "d"]);
+    expect(moveToGap(["a", "b", "c", "d"], "d", 0)).toEqual(["d", "a", "b", "c"]);
+    expect(moveToGap(["a", "b", "c", "d"], "b", 4)).toEqual(["a", "c", "d", "b"]);
+  });
+
+  it("changes nothing in the gaps beside the Day itself, or for an unknown Day", () => {
+    expect(moveToGap(["a", "b", "c"], "b", 1)).toEqual(["a", "b", "c"]);
+    expect(moveToGap(["a", "b", "c"], "b", 2)).toEqual(["a", "b", "c"]);
+    expect(moveToGap(["a", "b", "c"], "x", 0)).toEqual(["a", "b", "c"]);
   });
 });

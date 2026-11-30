@@ -49,6 +49,80 @@ afterEach(() => {
 const menuButton = (n: number) => screen.getByRole("button", { name: `Day ${n} menu` });
 const item = (name: string) => screen.getByRole("menuitem", { name }) as HTMLButtonElement;
 
+describe("moving a Day by its handle", () => {
+  const handle = (n: number) => screen.getByRole("button", { name: `Move Day ${n}` });
+
+  it("moves with Alt and the arrow keys, keeps the focus on the handle and says what happened", async () => {
+    setup();
+    handle(2).focus();
+    await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    expect(reorderDays).toHaveBeenCalledWith(trip.id, [trip.days[1]!.id, trip.days[0]!.id]);
+    expect(await screen.findByText("Day 2 moved to Day 1")).toBeTruthy();
+  });
+
+  // Draws the Days the server answers with, as the page does.
+  function Stateful({ props }: { props: Parameters<typeof TripCard>[0] }) {
+    const [shown, setShown] = useState(trip);
+    return (
+      <>
+        <TripCard {...props} trip={shown} onDaysChange={(_, next) => setShown({ ...trip, days: next })} />
+        <button type="button" onClick={() => setShown((s) => ({ ...s, days: s.days.map((d) => ({ ...d })) }))}>
+          other change
+        </button>
+      </>
+    );
+  }
+  const swapped = () => [{ ...trip.days[1]!, position: 1 }, { ...trip.days[0]!, position: 2 }];
+
+  it("gives the focus back to the control used, once only", async () => {
+    vi.mocked(reorderDays).mockResolvedValue(swapped());
+    setup(trip, (props) => <Stateful props={props} />);
+    await userEvent.click(menuButton(2));
+    await userEvent.click(item("Move earlier"));
+    await screen.findByText("Day 2 moved to Day 1");
+    await waitFor(() => expect(document.activeElement).toBe(menuButton(1)));
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.click(screen.getByRole("button", { name: "other change" }));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("keeps the focus on the handle after a keyboard move", async () => {
+    vi.mocked(reorderDays).mockResolvedValue(swapped());
+    setup(trip, (props) => <Stateful props={props} />);
+    handle(2).focus();
+    await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    await screen.findByText("Day 2 moved to Day 1");
+    await waitFor(() => expect(document.activeElement).toBe(handle(1)));
+    // Its own description, not the one about dragging Events.
+    expect(document.getElementById(handle(1).getAttribute("aria-describedby")!)?.textContent).toMatch(/^Move this Day/);
+  });
+
+  it("says nothing was moved when the server refuses", async () => {
+    vi.mocked(reorderDays).mockRejectedValue(new Error("no"));
+    setup();
+    handle(2).focus();
+    await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText(/moved to Day/)).toBeNull();
+  });
+
+  it("does nothing past either end, and nothing without Alt", async () => {
+    setup();
+    handle(1).focus();
+    await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}{ArrowRight}");
+    expect(reorderDays).not.toHaveBeenCalled();
+  });
+
+  it("is not offered on a phone", async () => {
+    setPhone(true);
+    setup();
+    // The drag library marks what it can drag a moment after drawing.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(document.querySelector(".day-head")!.getAttribute("tabindex")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Move Day/ })).toBeNull();
+  });
+});
+
 describe("the Day header", () => {
   it("has only the Day menu, and one Add Day button after the last Day", async () => {
     setup();

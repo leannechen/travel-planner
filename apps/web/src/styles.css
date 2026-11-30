@@ -3,6 +3,8 @@
 :root {
   /* The column after the last Day, which holds Add Day. */
   --add-day-w: 132px;
+  /* A Day column is never narrower; the Days scroll sideways instead. */
+  --day-min: 260px;
   /* surfaces and text */
   --bg: #f2f6fc;
   --surface: #ffffff;
@@ -592,9 +594,92 @@ main.has-panel .topbar {
 
 .day-head h3 {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 0;
   font-size: 15px;
   font-weight: 800;
+}
+
+/* The handle that drags a Day (design 11, 12). */
+.day-handle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 32px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.day-handle:hover:not(:disabled) {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.day-handle:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* The keys, shown below the header while the handle has the keyboard focus. */
+.day-handle-hint {
+  display: none;
+  position: absolute;
+  z-index: 9;
+  top: calc(100% + 4px);
+  left: 8px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  background: var(--text);
+  color: var(--surface);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.day-handle:focus-visible + .day-handle-hint {
+  display: block;
+}
+
+.day-head:has(.day-handle:focus-visible) {
+  z-index: 9;
+}
+
+/* The lifted header follows the pointer; its column stays behind, faded. */
+.day-head.dragging {
+  border: 1px solid var(--pri);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-lift);
+}
+
+.day-source {
+  opacity: 0.55;
+}
+
+.day-insert-line {
+  z-index: 5;
+  align-self: stretch;
+  justify-self: start;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--pri);
+  pointer-events: none;
+}
+
+.day-insert-line.end {
+  justify-self: end;
+  margin: 0 -1.5px 0 0;
 }
 
 /* The Day menu behind the "⋯" (design 11). */

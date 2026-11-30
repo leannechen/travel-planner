@@ -51,7 +51,7 @@ Each non-goal is listed with its reason, so it is not reopened without new infor
 - A Trip may have a start date. When set, each Day also shows its calendar date. Dates are display information and enable opening-hours checks (§3.5).
 - Each Day shows its Events on a time axis.
 - **Day order**: Days can be reordered. Day numbers always follow position (1..N) and dates always follow the start date by position, so reordering moves the Days' contents, not their numbers. Events inside a moved Day are unchanged, and opening-hours warnings are recalculated for the new dates.
-  - Desktop: drag the handle on a Day's header. Phone: a Day menu with "Move earlier" and "Move later". Keyboard: select a Day header and use a shortcut to move it left or right.
+  - Desktop: drag the handle on a Day's header. Phone: a Day menu with "Move earlier" and "Move later". Keyboard: focus a Day's handle and press Alt+← or Alt+→ to move it.
 - **Adding a Day**: a Day can be inserted at any position; later Days are renumbered. "Add Day" after the last Day appends one; a Day menu inserts one before or after its Day.
 - **Day menu** (desktop and phone): Add Event, Move earlier, Move later, Insert Day before, Insert Day after, Delete Day.
 - **Deleting a Day**: a confirmation states how many Events will move to the Backlog; after confirming, they move there (not to the Archive), so their Event Todos are kept and their Legs are removed.
@@ -248,7 +248,7 @@ The product uses the terms in `CONTEXT.md`. In the Traditional Chinese interface
 - Most actions can be done from the keyboard: create an Event, select an Event, open it, move through Events, delete, cancel.
 - There is a notion of a selected Event: arrow keys move the selection, Enter opens it for editing, Delete removes it (following the confirmation rules in §5), Esc clears the selection.
 - Frequent actions use single keys, active only when no text field is focused. App-wide actions (such as opening the notes panel) use modifier combinations.
-- The shortcuts: arrow keys select, Enter edits, Delete removes, Esc clears, N / B create an Event on the Day whose header has the focus, else the selected Event's Day / in the Backlog, Shift+arrows change time or Day; Ctrl+Alt+N opens Notes (Alt+Shift combinations clash with the Windows input-language switch).
+- The shortcuts: arrow keys select, Enter edits, Delete removes, Esc clears, N / B create an Event on the Day whose header has the focus, else the selected Event's Day / in the Backlog, Shift+arrows change time or Day; with a Day's handle focused, Alt+← / → moves that Day; Ctrl+Alt+N opens Notes (Alt+Shift combinations clash with the Windows input-language switch).
 - Pressing `?` shows a shortcut cheat sheet. Every button's tooltip also shows its shortcut.
 
 ## 14. Interface language and theme

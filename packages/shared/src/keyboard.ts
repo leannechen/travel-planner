@@ -46,7 +46,7 @@ export function adjacentDayId(areas: Areas, dayId: string, step: -1 | 1): string
 }
 
 // `macKeys` is shown instead of `keys` on a Mac.
-export type Shortcut = { id: string; keys: string; macKeys?: string; group: "Events" | "Selection" | "Anywhere" };
+export type Shortcut = { id: string; keys: string; macKeys?: string; group: "Events" | "Days" | "Selection" | "Anywhere" };
 
 // Single keys work when no text field has focus; the Notes shortcut works everywhere. The texts
 // that describe them are in the interface messages (`shortcut.<id>`).
@@ -57,6 +57,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "delete", keys: "Delete", group: "Events" },
   { id: "nudge", keys: "Shift+↑ / Shift+↓", group: "Events" },
   { id: "day", keys: "Shift+← / Shift+→", group: "Events" },
+  { id: "move-day", keys: "Alt+← / Alt+→", macKeys: "Option+← / Option+→", group: "Days" },
   { id: "move", keys: "↑ ↓ ← →", group: "Selection" },
   { id: "clear", keys: "Esc", group: "Selection" },
   { id: "notes", keys: "Ctrl+Alt+N", macKeys: "Ctrl+Option+N", group: "Anywhere" },

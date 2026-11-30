@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { keysFor } from "./shortcuts";
 import { useT } from "./preferences";
 
-const groups = ["Events", "Selection", "Anywhere"] as const;
+const groups = ["Events", "Days", "Selection", "Anywhere"] as const;
 
 // The cheat sheet opened with "?". A modal dialog, so Escape closes it and the page behind is inert.
 export function ShortcutSheet({ onClose }: { onClose: () => void }) {

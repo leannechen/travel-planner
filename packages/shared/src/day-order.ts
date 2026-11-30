@@ -24,6 +24,14 @@ export function moveBy<T>(ids: readonly T[], id: T, delta: -1 | 1): T[] {
   return next;
 }
 
+// Moves the Day into a gap between Days: gap 0 is before the first, gap N after the last. A no-op
+// for the two gaps beside it and for an unknown id.
+export function moveToGap<T>(ids: readonly T[], id: T, gap: number): T[] {
+  const from = ids.indexOf(id);
+  if (from === -1) return [...ids];
+  return insertAt(removeId(ids, id), id, (gap > from ? gap - 1 : gap) + 1);
+}
+
 // True when `proposed` holds exactly the ids of `current`, each once.
 export function isReorderOf<T>(current: readonly T[], proposed: readonly T[]): boolean {
   return proposed.length === current.length && new Set(proposed).size === current.length && proposed.every((id) => current.includes(id));

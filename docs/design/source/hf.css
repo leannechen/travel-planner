@@ -392,3 +392,11 @@
 .hf .add-day:hover,.hf .add-day.hov{background:var(--pri-strong);border-style:solid;border-color:var(--pri-strong);color:var(--onpri)}
 .add-day:focus-visible{outline:0;box-shadow:var(--focus)}
 .add-day.dis{opacity:.45;cursor:not-allowed;pointer-events:none}
+
+/* ---------- Day column width and header (issue 05) ----------
+   A Day never gets narrower than --day-min. Days share the free width above it; below it the grid
+   scrolls sideways. Header text never wraps. */
+.hf{--day-min:260px}
+.day{min-width:var(--day-min)}
+.dh{white-space:nowrap}
+.dh-nowrap{white-space:nowrap}

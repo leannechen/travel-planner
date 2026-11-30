@@ -90,7 +90,7 @@ Reported in production. A ticked item is designed; all ticked items below were b
 
 - [x] A Backlog pin is a solid dark gray (`--map-backlog` #374151) rounded square with a white bookmark icon, white halo and a dark outer ring (`--sh-pin`); the list heading, list rows and legend use the same mark (#06, #30). Day pins get the same outer ring. Reason: the empty dashed circle disappeared into the base map; shape and icon, not only color, tell Backlog from a Day, on any base map. Still "gray" as PRD §6 says.
 - [ ] Optional, outside the code: a cloud map style on the Map ID (Google Cloud console > Google Maps Platform > Map styles) that hides business and other POI icons and labels (keep parks and stations) and lowers road and land saturation.
-- [x] Built: the app keeps its Day colors and puts dark numbers on the pale pins (light theme: Days 2, 3, 4, 5 and 7; dark theme: all). The design's Day colors (`hf.css`) are darker. Still open: light `--d1` has a contrast of about 4.0 with either white or dark text.
+- [x] Built: the app keeps its Day colors and puts dark numbers on the pale pins (light theme: Days 2, 3, 4, 5 and 7; dark theme: all). The design's Day colors (`hf.css`) are darker. Light `--d1` was changed to #5865da: its white number has a contrast of 4.9 (it was 4.0), and it stays as far from the purple of Day 6.
 
 ### 08 Name labels on the map
 

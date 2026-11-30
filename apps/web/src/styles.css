@@ -48,7 +48,7 @@
   --map-backlog: #374151;
   --sh-pin: 0 0 0 1px rgba(22, 34, 59, 0.6), 0 2px 6px rgba(22, 34, 59, 0.45);
   /* Day colors, Map View only (1 to 4 from the design; 5 to 8 repeat the series for longer Trips) */
-  --d1: #826aedff;
+  --d1: #5865da;
   --d2: #c879ffff;
   --d3: #ffb7ffff;
   --d4: #3bf4fbff;

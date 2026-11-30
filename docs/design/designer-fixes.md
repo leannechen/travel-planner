@@ -65,7 +65,7 @@ Checked against the Auth0 documentation (Universal Login, page templates, intern
 
 ## Production issues (designed 2026-11-30)
 
-Reported in production. Design is done; the app code is built from the notes below. Ticked means designed, not built.
+Reported in production. A ticked item is designed; all ticked items below were built on 2026-11-30. Where the app differs from the boards, a **Built** line says so.
 
 ### 02 Backlog add button
 
@@ -90,7 +90,7 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 - [x] A Backlog pin is a solid dark gray (`--map-backlog` #374151) rounded square with a white bookmark icon, white halo and a dark outer ring (`--sh-pin`); the list heading, list rows and legend use the same mark (#06, #30). Day pins get the same outer ring. Reason: the empty dashed circle disappeared into the base map; shape and icon, not only color, tell Backlog from a Day, on any base map. Still "gray" as PRD §6 says.
 - [ ] Optional, outside the code: a cloud map style on the Map ID (Google Cloud console > Google Maps Platform > Map styles) that hides business and other POI icons and labels (keep parks and stations) and lowers road and land saturation.
-- [ ] Open: the app's `--d2` to `--d5` are pale and its white pin numbers are hard to read; the design's Day colors (`hf.css`) are dark.
+- [x] Built: the app keeps its Day colors and puts dark numbers on the pale pins (light theme: Days 2, 3, 4, 5 and 7; dark theme: all). The design's Day colors (`hf.css`) are darker. Still open: light `--d1` has a contrast of about 4.0 with either white or dark text.
 
 ### 08 Name labels on the map
 
@@ -100,6 +100,7 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 - [x] Every Event panel has a Day field, on desktop too (Schedule and Map View): `Day | Start | Duration` in one row (Transport: Day, Departure, Arrival; Lodging: Check-in Day). Options read "Day N · date", then Backlog (not scheduled) and Archive. It waits for Save, keeps the start time and moves nothing else (#06 redrawn with the current panel and the list open; #04, #05, #07 already drew the field). Reason: in the Map View the user groups Events into Days by where they are, and cannot drag there.
 - [x] #06 panel now has the current kind dropdown and footer (it still showed the 2026-10-18 panel).
+- **Built:** options use the app's date format ("Day 1 · 12/01 Tue"). A scheduled Transport puts Day on its own line, with Departure and Arrival below, because the arrival time did not fit in a third of the row.
 
 ### 11 Pinned time axis
 
@@ -111,6 +112,7 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 ### 13 Opening the side panel moves nothing
 
+- **Built:** instead of adding scroll room after the last column, the Days grid ends at the panel's left edge while the panel is open and its columns keep their width. It looks the same, and drag auto-scroll works at the visible edge.
 - [x] The side panel lies over the right edge, below the top bar, 416px wide (`.panel-over`). Backlog, Day columns, Todos and top bar keep their size and place (#04, compare #01). Reason: a layout that reflows on every click makes the user lose the card they clicked.
 - [x] Covered Days stay reachable: the Days grid gets extra scroll room equal to the part the panel covers (416px minus the Todos column: 144px, or 360px with Todos collapsed, 416px for a Viewer), and the selected card scrolls sideways into the uncovered part, with 16px to spare. Closing the panel does not scroll back. Todos are covered while the panel is open.
 - [x] Expanded (dialog) and phone sheet are unchanged and add no scroll room. The Map View already floats the panel.

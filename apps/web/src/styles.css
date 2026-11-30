@@ -15,6 +15,8 @@
   --border2: #c8d3e6;
   --text: #16223b;
   --muted: #5b6a86;
+  /* The arrow of a select, in --muted (a data URI cannot read a token). */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6a86' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   /* brand */
   --pri: #2373f4;
   --pri-strong: #1b5fd9;
@@ -114,6 +116,8 @@
     --border2: #33415f;
     --text: #e8edf8;
     --muted: #95a3c0;
+    /* The arrow of a select, in --muted (a data URI cannot read a token). */
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2395a3c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --pri: #5b94f7;
     --pri-strong: #3d7bf0;
     --pri-tint: #1b2c52;
@@ -176,6 +180,8 @@
   --border2: #33415f;
   --text: #e8edf8;
   --muted: #95a3c0;
+  /* The arrow of a select, in --muted (a data URI cannot read a token). */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2395a3c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --pri: #5b94f7;
   --pri-strong: #3d7bf0;
   --pri-tint: #1b2c52;
@@ -375,6 +381,23 @@ textarea {
 textarea {
   height: auto;
   padding: 8px 10px;
+}
+
+/* The browser puts its own arrow against the right edge, so ours is drawn a little way in. */
+select {
+  appearance: none;
+  padding-right: 30px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+/* Forced colors cannot recolor our arrow, so the browser draws its own in the system's colors. */
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
 }
 
 input:where(:not([type="checkbox"]):not([type="radio"])):hover,
@@ -1484,6 +1507,10 @@ a.logo:hover {
   width: 100%;
   min-width: 0;
   padding-inline: 8px;
+}
+
+.event-panel .when-row select {
+  padding-right: 28px;
 }
 
 .event-panel .pane-side:empty {

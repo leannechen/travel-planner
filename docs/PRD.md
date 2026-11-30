@@ -178,7 +178,7 @@ Opening hours are a hint, not a fact. Google gives only the usual weekly hours f
 
 - Shows Event locations on a Google Map, colored by Day, with the ability to show one Day or all Days.
 - Clicking a marker opens the same edit panel as the time-axis view.
-- Backlog Events are shown with a gray marker by default, so the user can judge which Day they fit; this can be turned off.
+- Backlog Events are shown by default with a gray marker (a dark gray square with a bookmark), so the user can judge which Day they fit; this can be turned off.
 - Events without a location do not appear.
 - Within a Day, a dashed line connects markers in the order of the Day. It shows the Day's order only; it is not a route and not a Leg, and it can be turned off. A Transport event gets a marker at its departure place and one at its destination, joined by a thin line.
 - The default and complete editing experience stays in the time-axis view. Adding Events from the map is a next-phase feature.

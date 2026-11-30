@@ -1,4 +1,5 @@
 import { dayColorIndex, type MapLine, type MapMarker, type Place } from "@travel-planner/shared";
+import { Bookmark } from "lucide-react";
 import { KindIcon } from "./kinds";
 
 // What a map surface draws, with the place coordinates looked up and the label text translated.
@@ -22,7 +23,13 @@ export const PANEL_INSET_PX = 26 * 16 + 12;
 // The CSS variable holding a Day's color (`--d1` to `--d8` in styles.css); gray for the Backlog.
 export const dayColorVar = (position: number | null) => (position === null ? "var(--muted)" : `var(--d${dayColorIndex(position) + 1})`);
 
-// One marker: the Day's number in a circle colored by Day; a dashed gray circle for the Backlog; the
+// The Backlog's mark inside its dark gray square, on the map, its list and the legend: told from a
+// Day by shape and icon, not by color alone.
+export function BacklogIcon({ size }: { size: number }) {
+  return <Bookmark size={size} fill="currentColor" aria-hidden="true" />;
+}
+
+// One marker: the Day's number in a circle colored by Day; the Backlog's mark in a rounded square; the
 // transport icon for a departure. The selected one also shows its label. Used by both map surfaces
 // (Google renders it to static markup for its marker content), so it must stay free of state.
 export function Pin({ placed, selected }: { placed: PlacedMarker; selected: boolean }) {
@@ -31,7 +38,13 @@ export function Pin({ placed, selected }: { placed: PlacedMarker; selected: bool
   return (
     <span className={`map-pin ${kind}${selected ? " selected" : ""}`} style={{ ["--pin" as string]: dayColorVar(marker.dayPosition) }}>
       <span className="map-pin-dot">
-        {kind === "departure" ? <KindIcon kind="transport" transportLabel={marker.event.transportLabel} size={13} /> : kind === "day" ? marker.order : null}
+        {kind === "departure" ? (
+          <KindIcon kind="transport" transportLabel={marker.event.transportLabel} size={13} />
+        ) : kind === "day" ? (
+          marker.order
+        ) : (
+          <BacklogIcon size={14} />
+        )}
       </span>
       {selected && <span className="map-pin-label">{label}</span>}
     </span>

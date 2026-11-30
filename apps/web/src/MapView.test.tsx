@@ -43,6 +43,15 @@ describe("Map View", () => {
     expect(screen.queryByText("Idea without place")).toBeNull();
   });
 
+  it("marks a Backlog Event by a shape and an icon, a Day's by its number", async () => {
+    setup();
+    const map = screen.getByTestId("fake-map");
+    const backlog = (await within(map).findByRole("button", { name: /Maybe the park/ })).querySelector(".map-pin.backlog .map-pin-dot")!;
+    expect(backlog.querySelector("svg")).toBeTruthy();
+    expect(backlog.textContent).toBe("");
+    expect(within(map).getByRole("button", { name: /Visit temple/ }).textContent).toBe("1");
+  });
+
   it("opens the Event when its marker or its list row is clicked", async () => {
     const { onSelectEvent } = setup();
     const marker = await within(screen.getByTestId("fake-map")).findByRole("button", { name: /Lunch at market/ });

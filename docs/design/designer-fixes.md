@@ -86,6 +86,12 @@ Reported in production. Design is done; the app code is built from the notes bel
 - [x] Minimum Day width `--day-min` 260px; header text never wraps. Above the minimum the Days share the width; below it the grid scrolls sideways. At 1440px this starts at 4 Days with both side panels open and at 5 with both collapsed (#11 shows the narrowest header; the other boards keep 280px Days). Reason: 260px fits handle, "第 10 天", date with weekday and menu in both languages, and keeps Event titles readable.
 - [x] No "<" ">" buttons on desktop: Days move by the drag handle (#11, #12, drawn since the first design and not built), by the Day menu, or with Alt+←/→ while the handle has focus. Phone has no handle.
 
+### 07 Backlog pins on the map
+
+- [x] A Backlog pin is a solid dark gray (`--map-backlog` #374151) rounded square with a white bookmark icon, white halo and a dark outer ring (`--sh-pin`); the list heading, list rows and legend use the same mark (#06, #30). Day pins get the same outer ring. Reason: the empty dashed circle disappeared into the base map; shape and icon, not only color, tell Backlog from a Day, on any base map. Still "gray" as PRD §6 says.
+- [ ] Optional, outside the code: a cloud map style on the Map ID (Google Cloud console > Google Maps Platform > Map styles) that hides business and other POI icons and labels (keep parks and stations) and lowers road and land saturation.
+- [ ] Open: the app's `--d2` to `--d5` are pale and its white pin numbers are hard to read; the design's Day colors (`hf.css`) are dark.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

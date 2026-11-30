@@ -4,7 +4,7 @@ import { FakeMapSurface } from "./FakeMapSurface";
 import { GOOGLE_MAPS_BROWSER_KEY, GoogleMapSurface } from "./GoogleMapSurface";
 import { formatDuration } from "./HoldingAreas";
 import { kindKey } from "./kinds";
-import { dayColorVar, PANEL_INSET_PX, type PlacedLine, type PlacedMarker } from "./mapPins";
+import { BacklogIcon, dayColorVar, PANEL_INSET_PX, type PlacedLine, type PlacedMarker } from "./mapPins";
 import { usePlaces } from "./placeCache";
 import { useT } from "./preferences";
 
@@ -89,7 +89,9 @@ export function MapView({ trip, selectedEventId, onSelectEvent, panelOpen, foote
         {plan.groups.map((group) => (
           <section key={group.dayId ?? "backlog"} className="map-group" style={{ ["--pin" as string]: dayColorVar(group.position) }}>
             <h4>
-              <span className={group.position === null ? "map-swatch backlog" : "map-swatch"} aria-hidden="true" />
+              <span className={group.position === null ? "map-swatch backlog" : "map-swatch"} aria-hidden="true">
+                {group.position === null && <BacklogIcon size={8} />}
+              </span>
               {group.position === null ? t("area.backlog") : t("day.title", { n: group.position })}
               <span className="count">{group.events.length}</span>
             </h4>
@@ -98,7 +100,7 @@ export function MapView({ trip, selectedEventId, onSelectEvent, panelOpen, foote
                 <li key={event.id}>
                   <button type="button" className={event.id === selectedEventId ? "map-row selected" : "map-row"} aria-pressed={event.id === selectedEventId} onClick={() => onSelectEvent(event.id)}>
                     <span className={order === null ? "map-pin-dot backlog" : "map-pin-dot"} aria-hidden="true">
-                      {order}
+                      {order ?? <BacklogIcon size={14} />}
                     </span>
                     <span>
                       <strong>{event.title}</strong>
@@ -153,7 +155,9 @@ export function MapView({ trip, selectedEventId, onSelectEvent, panelOpen, foote
             {t("map.legendOrder")}
           </span>
           <span>
-            <span className="map-pin-dot backlog" aria-hidden="true" />
+            <span className="map-pin-dot backlog" aria-hidden="true">
+              <BacklogIcon size={11} />
+            </span>
             {t("map.legendBacklog")}
           </span>
           <small>{t("map.legendLine")}</small>

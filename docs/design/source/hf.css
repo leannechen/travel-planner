@@ -400,3 +400,16 @@
 .day{min-width:var(--day-min)}
 .dh{white-space:nowrap}
 .dh-nowrap{white-space:nowrap}
+
+/* ---------- Map pins: readable on any base map (issue 07) ----------
+   Pin colors do not follow the app theme: the Google map stays light. */
+.hf,.hf.dark{--map-ink:#16223b;--map-halo:#ffffff;--map-backlog:#374151;--sh-pin:0 0 0 1px rgba(22,34,59,.6),0 2px 6px rgba(22,34,59,.45)}
+.mpin{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;padding:0;border:2px solid var(--map-halo);border-radius:50%;background:var(--pin,var(--d1));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;box-shadow:var(--sh-pin);flex:none}
+.hf .mpin.bl{background:var(--map-backlog);border-radius:8px;color:#fff}
+.mpin.bl svg{width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.mpin.sel{width:36px;height:36px;margin:-18px 0 0 -18px;outline:3px solid var(--pri);outline-offset:2px}
+.mpin.static{position:relative;margin:0;width:26px;height:26px;box-shadow:none}
+.mpin.static.sm{width:20px;height:20px;border-radius:6px;border-width:0}
+.mpin.static.sm svg{width:11px;height:11px}
+.mpin.static.xs{width:14px;height:14px;border-radius:4px;border-width:0}
+.mpin.static.xs svg{width:8px;height:8px}

@@ -40,6 +40,11 @@
   --l-bar: #f9c80e;
   --l-tint: #fff4cc;
   --l-ink: #7a5a00;
+  /* Map marks sit on the map, not on the page, so they ignore the theme (design 06). */
+  --map-ink: #16223b;
+  --map-halo: #fff;
+  --map-backlog: #374151;
+  --sh-pin: 0 0 0 1px rgba(22, 34, 59, 0.6), 0 2px 6px rgba(22, 34, 59, 0.45);
   /* Day colors, Map View only (1 to 4 from the design; 5 to 8 repeat the series for longer Trips) */
   --d1: #826aedff;
   --d2: #c879ffff;
@@ -4016,8 +4021,14 @@ main.has-panel .topbar {
 }
 
 .map-swatch.backlog {
-  border: 1.5px dashed var(--muted);
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--map-backlog);
+  color: #fff;
 }
 
 .map-row {
@@ -4161,7 +4172,8 @@ main.has-panel .topbar {
     var(--axisbg);
 }
 
-.fake-map svg {
+/* The lines only, not the icons in the pins. */
+.fake-map > svg {
   position: absolute;
   inset: 0;
 }
@@ -4184,7 +4196,8 @@ main.has-panel .topbar {
   cursor: pointer;
 }
 
-/* One marker: a numbered circle in the Day's color; dashed and empty for the Backlog. */
+/* One marker: a numbered circle in the Day's color; a dark gray rounded square with a bookmark for
+   the Backlog. The halo and the dark ring keep it apart from any map underneath. */
 .map-pin {
   position: relative;
   display: inline-flex;
@@ -4202,29 +4215,35 @@ main.has-panel .topbar {
   border: 2px solid var(--surface);
   border-radius: 50%;
   background: var(--pin, var(--d1));
-  color: var(--surface);
+  color: #fff;
   font-size: 12px;
   font-weight: 800;
-  box-shadow: 0 1px 4px rgba(22, 34, 59, 0.4);
 }
 
-.map-pin.selected .map-pin-dot {
-  width: 32px;
-  height: 32px;
-  outline: 3px solid var(--pri);
+.map-pin .map-pin-dot {
+  width: 28px;
+  height: 28px;
+  border-color: var(--map-halo);
+  box-shadow: var(--sh-pin);
 }
 
 .map-pin.backlog .map-pin-dot,
 .map-pin-dot.backlog {
-  border: 2px dashed var(--muted);
-  background: var(--surface);
-  box-shadow: none;
+  border-radius: 8px;
+  background: var(--map-backlog);
 }
 
 .map-pin.departure .map-pin-dot {
-  border-color: var(--text);
-  background: var(--surface);
-  color: var(--text);
+  border-color: var(--map-ink);
+  background: var(--map-halo);
+  color: var(--map-ink);
+}
+
+.map-pin.selected .map-pin-dot {
+  width: 36px;
+  height: 36px;
+  outline: 3px solid var(--pri);
+  outline-offset: 2px;
 }
 
 .map-pin-label {
@@ -4244,7 +4263,13 @@ main.has-panel .topbar {
 .map-legend .map-pin-dot {
   width: 22px;
   height: 22px;
-  box-shadow: none;
+}
+
+.map-legend .map-pin-dot.backlog {
+  width: 20px;
+  height: 20px;
+  border-width: 0;
+  border-radius: 6px;
 }
 
 @media (max-width: 40rem) {

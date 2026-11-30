@@ -131,7 +131,8 @@ describe("live collaboration in the workspace", () => {
     act(() => socket.onclose?.({ code: 4403 }));
 
     expect(await screen.findByRole("button", { name: /Osaka/ })).toBeTruthy();
-    expect(FakeSocket.all).toHaveLength(2);
+    // The next Trip's connection is made a moment after the Trip is drawn.
+    await waitFor(() => expect(FakeSocket.all).toHaveLength(2));
   });
 });
 

@@ -532,17 +532,6 @@ main.has-panel .topbar {
     min-height: 0;
   }
 
-  /* The Map View fills the rest of the workspace too, with the list scrolling inside itself. */
-  .map-view {
-    flex: 1;
-    grid-template-rows: minmax(0, 1fr);
-    min-height: 0;
-  }
-
-  .map-list {
-    max-height: none;
-  }
-
   .holding-areas,
   .todos-panel {
     overflow-y: auto;
@@ -3647,6 +3636,34 @@ main.has-panel .topbar {
   max-height: 80vh;
   border-right: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* Desktop: the Map View fills the rest of the workspace, the list scrolls inside itself and the
+   language and theme switches sit at its bottom. It follows the rules it overrides. */
+@media (min-width: 40.0625rem) {
+  .map-view {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .map-list {
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+  }
+
+  /* Each group keeps its full height, so the list scrolls instead of squeezing them. */
+  .map-list > * {
+    flex-shrink: 0;
+  }
+
+  .map-list > .sidebar {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    background: var(--surface);
+  }
 }
 
 .map-list header {

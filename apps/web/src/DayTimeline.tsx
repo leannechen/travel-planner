@@ -161,7 +161,7 @@ export function DayTimeline({
   const finishGesture = endGesture;
 
   // Only clicks on the empty axis create; clicks on an Event card select it instead.
-  // Keyboard users create through the Day's "Add event" button.
+  // Keyboard users create through "Add Event" in the Day menu, or with N.
   function handleAxisClick(e: MouseEvent<HTMLUListElement>) {
     if (gestureJustEnded()) return;
     if ((e.target as HTMLElement).closest(".event-card, .new-event, .leg-row, .slot-actions")) return;

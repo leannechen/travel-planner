@@ -75,6 +75,12 @@ Reported in production. Design is done; the app code is built from the notes bel
 
 - [x] Blank Trip has a "Number of days" stepper (`.stp`) between Start date and Default travel mode: default 1, range 1 to 100 (the per-Trip Day limit), typing allowed. Reason: one control that works with or without a start date (#24 desktop, #24b phone). Zh: 天數.
 
+### 04 One add control per Day header
+
+- [x] A desktop Day header is: drag handle, Day number, date, `⋯` menu. The per-Day "+" (add Event), the trash button and every "+" insert circle between Days are gone (#01, #11 already drew the header; now stated as the only one).
+- [x] Day menu: **Add Event** (new, first), Move earlier, Move later, Insert Day before, Insert Day after, Delete Day (#11 desktop, #14 phone sheet). Reason: a Day can still be inserted at any position (PRD §3.1), and keyboard, touch and screen-reader users keep a labelled way to add an Event. Zh: 新增事件、往前移、往後移、在前面插入一天、在後面插入一天、刪除這天.
+- [x] One **Add Day** button (`.add-day` in a `.add-day-col`, 132px) after the last Day (#11). Phone keeps the "+" at the end of the Day tabs. Zh: 新增一天.
+
 ## Earlier list
 
 - [ ] Language, theme, Share and Export placement at the bottom of the left sidebar (the full earlier list was only in chat; add the other items here).

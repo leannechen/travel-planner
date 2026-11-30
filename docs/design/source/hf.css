@@ -383,3 +383,12 @@
 .stp:focus-within{box-shadow:var(--focus);border-color:var(--pri)}
 .stp.lg{width:100%;height:44px}
 .stp.lg button{width:56px}
+
+/* ---------- Add Day column after the last Day (issue 04) ---------- */
+.hf{--add-day-w:132px}
+.add-day-col{width:var(--add-day-w);flex:none;border-left:1px solid var(--border);background:var(--surface)}
+.add-day-head{height:52px;display:flex;align-items:center;justify-content:center;padding:0 8px;border-bottom:1px solid var(--border)}
+.add-day{width:100%;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--pri);border-radius:var(--r-md);background:var(--pri-tint);color:var(--pri-ink);font-weight:700;font-size:13px;white-space:nowrap}
+.hf .add-day:hover,.hf .add-day.hov{background:var(--pri-strong);border-style:solid;border-color:var(--pri-strong);color:var(--onpri)}
+.add-day:focus-visible{outline:0;box-shadow:var(--focus)}
+.add-day.dis{opacity:.45;cursor:not-allowed;pointer-events:none}

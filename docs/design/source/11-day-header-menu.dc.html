@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Nunito:wght@700;800&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.wfroot{position:relative;overflow:hidden;width:1180px;height:800px}
+.wfroot{position:relative;overflow:hidden;width:1180px;height:1060px}
 button{font:inherit;color:inherit;cursor:pointer;text-align:left}
 .i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sub{position:absolute;font-size:12px;color:var(--muted);width:330px}
@@ -75,6 +75,8 @@ button{font:inherit;color:inherit;cursor:pointer;text-align:left}
 <div class="col" style="left:40px;top:292px;height:460px">
   <div class="dh"><button class="grip" aria-label="Reorder Day 2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="9" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="18" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="18" r="1.6"></circle></svg></button><b>Day 2</b><span class="muted">Wed 4 Nov</span><span class="sp"></span><button class="mbtn on" aria-label="Day 2 menu" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="5" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="19" cy="12" r="1.6"></circle></svg></button></div>
   <div class="menu" role="menu">
+    <button class="mi" role="menuitem"><svg class="i"  viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add Event</button>
+    <div class="sep"></div>
     <button class="mi hv" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Move earlier<span class="kbd">⌥ ←</span></button>
     <button class="mi" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>Move later<span class="kbd">⌥ →</span></button>
     <div class="sep"></div>
@@ -83,7 +85,7 @@ button{font:inherit;color:inherit;cursor:pointer;text-align:left}
     <div class="sep"></div>
     <button class="mi dng" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>Delete Day</button>
   </div>
-  <div class="tip" style="left:-12px;top:96px;transform:translateX(-100%)" role="tooltip">Move Day earlier <span class="kbd">⌥ ←</span></div>
+  <div class="tip" style="left:-12px;top:141px;transform:translateX(-100%)" role="tooltip">Move Day earlier <span class="kbd">⌥ ←</span></div>
 </div>
 <div class="sub" style="left:40px;top:760px;width:300px">Items show their shortcut inside the item and in the tooltip. Hover item shown on “Move earlier”.</div>
 
@@ -91,6 +93,8 @@ button{font:inherit;color:inherit;cursor:pointer;text-align:left}
 <div class="col" style="left:400px;top:292px;height:460px">
   <div class="dh"><button class="grip" aria-label="Reorder Day 1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="9" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="18" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="18" r="1.6"></circle></svg></button><b>Day 1</b><span class="muted">Tue 3 Nov</span><span class="sp"></span><button class="mbtn on" aria-label="Day 1 menu" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="5" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="19" cy="12" r="1.6"></circle></svg></button></div>
   <div class="menu" role="menu">
+    <button class="mi" role="menuitem"><svg class="i"  viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add Event</button>
+    <div class="sep"></div>
     <button class="mi dis" role="menuitem" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Move earlier<span class="kbd">⌥ ←</span></button>
     <button class="mi" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>Move later<span class="kbd">⌥ →</span></button>
     <div class="sep"></div>
@@ -106,6 +110,8 @@ button{font:inherit;color:inherit;cursor:pointer;text-align:left}
 <div class="col" style="left:760px;top:292px;height:460px">
   <div class="dh"><button class="grip" aria-label="Reorder Day 4"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="9" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="18" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="18" r="1.6"></circle></svg></button><b>Day 4</b><span class="muted">Fri 6 Nov</span><span class="sp"></span><button class="mbtn on" aria-label="Day 4 menu" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="5" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="19" cy="12" r="1.6"></circle></svg></button></div>
   <div class="menu" role="menu">
+    <button class="mi" role="menuitem"><svg class="i"  viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add Event</button>
+    <div class="sep"></div>
     <button class="mi" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Move earlier<span class="kbd">⌥ ←</span></button>
     <button class="mi dis" role="menuitem" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>Move later<span class="kbd">⌥ →</span></button>
     <div class="sep"></div>
@@ -116,9 +122,16 @@ button{font:inherit;color:inherit;cursor:pointer;text-align:left}
   </div>
 </div>
 
+<!-- ADD DAY (issue 04) -->
+<div class="cap" style="left:40px;top:818px">Add Day · one column after the last Day, nowhere else</div>
+<div style="position:absolute;left:40px;top:848px;width:432px;display:flex;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-lg);overflow:hidden"><div style="width:300px;flex:none"><div class="dh"><button class="grip" aria-label="Reorder Day 4"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="9" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="18" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="18" r="1.6"></circle></svg></button><b>Day 4</b><span class="muted">Fri 6 Nov</span><span class="sp"></span><button class="mbtn" aria-label="Day 4 menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="5" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="19" cy="12" r="1.6"></circle></svg></button></div><div style="height:100px;background:var(--axisbg)"></div></div><div class="add-day-col"><div class="add-day-head"><button class="add-day"><svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add Day</button></div></div></div>
+<div style="position:absolute;left:500px;top:848px;width:432px;display:flex;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-lg);overflow:hidden"><div style="width:300px;flex:none"><div class="dh"><button class="grip" aria-label="Reorder Day 4"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="9" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="6" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="9" cy="18" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="15" cy="18" r="1.6"></circle></svg></button><b>Day 4</b><span class="muted">Fri 6 Nov</span><span class="sp"></span><button class="mbtn" aria-label="Day 4 menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle fill="currentColor" stroke="none" cx="5" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.6"></circle><circle fill="currentColor" stroke="none" cx="19" cy="12" r="1.6"></circle></svg></button></div><div style="height:100px;background:var(--axisbg)"></div></div><div class="add-day-col"><div class="add-day-head"><button class="add-day hov"><svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add Day</button></div></div></div>
+<div class="sub" style="left:40px;top:1006px;width:432px">The only visible add control in the headers. It appends a Day. To insert anywhere else, use “Insert Day before / after” in a Day menu.</div>
+<div class="sub" style="left:500px;top:1006px;width:600px">Hover. Disabled at 100 Days. “Add Event” is the first item of every Day menu, for keyboard and touch; a click or tap on the time axis still creates one at that time, and N creates one on the focused Day.</div>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":1060}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

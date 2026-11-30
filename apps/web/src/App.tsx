@@ -853,7 +853,9 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
       return void handleDeleteEvent(trip.id, current);
     }
     if (e.code === "KeyN") {
+      // A focused Day header names the Day; else the selection's Day.
       const dayId =
+        target?.closest<HTMLElement>(".day-head[data-day-id]")?.dataset.dayId ??
         current?.dayId ??
         (selection &&
         "draft" in selection &&

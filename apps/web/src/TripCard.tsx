@@ -5,6 +5,7 @@ import {
   allEvents,
   axisRange,
   DEFAULT_START_MINUTE,
+  MAX_TRIP_DAYS,
   isHoldingArea,
   minuteAtOffset,
   moveBy,
@@ -21,9 +22,10 @@ import {
   type Todo,
   type Trip,
 } from "@travel-planner/shared";
-import { CalendarDays, ChevronDown, Eye, ChevronLeft, ChevronRight, CircleHelp, Lock, Map as MapIcon, Plus, Settings, Share2, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronDown, Eye, CircleHelp, Lock, Map as MapIcon, Plus, Settings, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { deleteDay, insertDay, reorderDays, restoreDay } from "./api";
+import { DayMenu } from "./DayMenu";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { previewDrop, type DropPreview } from "./dropPreview";
 import { eventConflicts, hoursPlaceIds, useOpeningHours } from "./openingHours";
@@ -149,6 +151,7 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
 
   // An empty Day goes at once; one with Events asks first. Either way the toast offers Undo.
   function requestDelete(day: Day) {
+    if (locked) return;
     const plan = planDayDeletion(trip.days, day.id);
     if (plan.moved.length > 0) setPendingDelete({ day, plan });
     else void performDelete(day, plan);
@@ -216,6 +219,18 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
   }, [legLost, closeLeg]);
 
   const phone = useIsPhone();
+  // A Day added from the menu or the Add Day button is scrolled into view once it is drawn.
+  const [addedDayId, setAddedDayId] = useState<string | undefined>();
+  useEffect(() => {
+    if (!addedDayId) return;
+    const head = root.current?.querySelector(`.day-head[data-day-id="${addedDayId}"]`);
+    // Not drawn yet: the new Days arrive from the page.
+    if (!head && !phone) return;
+    // The last Day is shown together with Add Day after it.
+    const last = addedDayId === trip.days[trip.days.length - 1]?.id;
+    (last ? root.current?.querySelector(".add-day-head") : head)?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+    setAddedDayId(undefined);
+  }, [addedDayId, trip.days, phone]);
   // The time-axis view is where Events are edited; the Map View only shows them (PRD §6).
   const [view, setView] = useState<TripView>(readView);
   useEffect(() => rememberView(view), [view]);
@@ -257,21 +272,16 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
   const startDate = tripStartDate(trip);
   const { hours: openingHours } = useOpeningHours(hoursPlaceIds(trip.days.flatMap(onAxis)));
 
-  function insertButton(position: number) {
-    if (viewer) return null;
-    return (
-      <button
-        type="button"
-        className="ib insert-day"
-        disabled={locked}
-        aria-label={t("day.insert", { n: position })}
-        title={t("day.insert", { n: position })}
-        onClick={() => changeDays(() => insertDay(trip.id, position))}
-      >
-        <Plus size={14} aria-hidden="true" />
-      </button>
-    );
-  }
+  const full = trip.days.length >= MAX_TRIP_DAYS;
+  const addDay = (position: number) =>
+    changeDays(async () => {
+      const days = await insertDay(trip.id, position);
+      const added = days.find((d) => d.position === position)?.id;
+      setAddedDayId(added);
+      // The phone shows one Day; this switches it to the new one.
+      if (added) setDayId(added);
+      return days;
+    });
 
   // Where a dropped Event goes. Within a Day it moves by how far it was dragged; from a holding
   // area onto a Day it starts where the pointer is.
@@ -289,9 +299,9 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
     onMove(event.id, { dayId: target, startMinute: minuteAtOffset(pointerY - top, range, PX_PER_HOUR) });
   }
 
-  // Grid: hour labels, then for each Day a narrow column for its Insert button and a Day column.
+  // Grid: hour labels, a column for each Day, then the Add Day column.
   const shownDays = phone && shownDay ? [shownDay] : trip.days;
-  const columns = phone ? "auto minmax(0, 1fr)" : `auto ${trip.days.map(() => "auto minmax(14rem, 1fr)").join(" ")} auto`;
+  const columns = phone ? "auto minmax(0, 1fr)" : `auto repeat(${trip.days.length}, minmax(14rem, 1fr))${viewer ? "" : " var(--add-day-w)"}`;
   const deleting = pendingDelete;
 
   return (
@@ -396,16 +406,10 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
           <button
             type="button"
             className="day-tab add"
-            disabled={locked}
+            disabled={locked || full}
             aria-label={t("day.add")}
-            title={t("day.add")}
-            onClick={() =>
-              changeDays(async () => {
-                const days = await insertDay(trip.id, lastPosition + 1);
-                setDayId(days[days.length - 1]?.id);
-                return days;
-              })
-            }
+            title={full ? t("day.limit", { max: MAX_TRIP_DAYS }) : t("day.add")}
+            onClick={() => addDay(lastPosition + 1)}
           >
             <Plus size={16} aria-hidden="true" />
           </button>
@@ -469,17 +473,13 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
               <HourLabels range={range} />
             </div>
             {shownDays.map((day, index) => {
-              const insertColumn = 2 + index * 2;
-              const dayColumn = phone ? 2 : insertColumn + 1;
+              const dayColumn = 2 + index;
               return [
-                !phone && (
-                  <div key={`insert-${day.id}`} style={{ gridColumn: insertColumn, gridRow: 1 }}>
-                    {insertButton(day.position)}
-                  </div>
-                ),
                 <section
                   key={`head-${day.id}`}
                   className="day-head"
+                  // The N shortcut adds to the Day whose header has the focus.
+                  data-day-id={day.id}
                   aria-label={t("day.title", { n: day.position })}
                   style={{ gridColumn: dayColumn, gridRow: 1 }}
                 >
@@ -495,50 +495,18 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
                     )}
                   </h3>
                   {!viewer && (
-                    <>
-                  <div>
-                    <button
-                      type="button"
-                      className="ib"
-                      aria-label={t("day.earlier")}
-                      title={t("day.earlier")}
-                      disabled={locked || day.position === 1}
-                      onClick={() => changeDays(() => reorderDays(trip.id, moveBy(dayIds, day.id, -1)))}
-                    >
-                      <ChevronLeft size={16} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ib"
-                      aria-label={t("day.later")}
-                      title={t("day.later")}
-                      disabled={locked || day.position === lastPosition}
-                      onClick={() => changeDays(() => reorderDays(trip.id, moveBy(dayIds, day.id, 1)))}
-                    >
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ib"
-                      aria-label={t("day.delete")}
-                      title={t("day.delete")}
-                      disabled={locked || lastPosition === 1}
-                      onClick={() => requestDelete(day)}
-                    >
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    className="ib"
-                    disabled={locked}
-                    aria-label={t("day.addEvent")}
-                    title={tip(t("day.addEvent"), "new-event")}
-                    onClick={() => onCreateAt(day.id, DEFAULT_START_MINUTE)}
-                  >
-                    <Plus size={16} aria-hidden="true" />
-                  </button>
-                    </>
+                    <DayMenu
+                      position={day.position}
+                      dayCount={lastPosition}
+                      full={full}
+                      busy={busy}
+                      disabled={readOnly}
+                      phone={phone}
+                      onAddEvent={() => onCreateAt(day.id, DEFAULT_START_MINUTE)}
+                      onMove={(by) => changeDays(() => reorderDays(trip.id, moveBy(dayIds, day.id, by)))}
+                      onInsert={addDay}
+                      onDelete={() => requestDelete(day)}
+                    />
                   )}
                 </section>,
                 <div key={`banners-${day.id}`} style={{ gridColumn: dayColumn, gridRow: 2 }}>
@@ -569,7 +537,17 @@ export function TripCard({ trip, onOpenSettings, onGoHome, onOpenTripList, onSha
                 </div>,
               ];
             })}
-            {!phone && <div style={{ gridColumn: 2 + lastPosition * 2, gridRow: 1 }}>{insertButton(lastPosition + 1)}</div>}
+            {!phone && !viewer && (
+              <>
+                <div className="add-day-head" style={{ gridColumn: 2 + lastPosition, gridRow: 1 }}>
+                  <button type="button" className="add-day" disabled={locked || full} title={full ? t("day.limit", { max: MAX_TRIP_DAYS }) : undefined} onClick={() => addDay(lastPosition + 1)}>
+                    <Plus size={14} aria-hidden="true" />
+                    {t("day.add")}
+                  </button>
+                </div>
+                <div className="add-day-line" style={{ gridColumn: 2 + lastPosition, gridRow: "2 / 4" }} />
+              </>
+            )}
           </div>
           {!viewer && (!phone || drawer === "todos") && <TodosPanel id={phone ? `drawer-${trip.id}` : undefined} trip={trip} readOnly={readOnly} onSelectEvent={phone ? selectFromDrawer : onSelectEvent} onAdd={onAddTodo} onToggle={onToggleTodo} onDelete={onDeleteTodo} />}
         </div>

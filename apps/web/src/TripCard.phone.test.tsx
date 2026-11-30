@@ -72,7 +72,7 @@ describe("TripCard on a phone", () => {
     const newDay = makeDay(3, [makeEvent({ title: "Arashiyama" })]);
     vi.mocked(insertDay).mockResolvedValue([...trip.days, newDay]);
     const props = setup();
-    await user.click(screen.getByRole("button", { name: "Add a Day" }));
+    await user.click(screen.getByRole("button", { name: "Add Day" }));
     await waitFor(() => expect(props.onDaysChange).toHaveBeenCalled());
     expect(insertDay).toHaveBeenCalledWith(trip.id, 3);
   });

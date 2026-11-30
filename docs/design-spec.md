@@ -38,7 +38,7 @@ Reference material in `docs/reference/`: `excalidraw-design-draft.png` (Day layo
 ### 2.2 Trip workspace (desktop)
 Layout, left to right:
 - **Backlog** panel and **Archive** panel (collapsible).
-- **Days**: columns side by side, each with a header (drag handle for reordering, Day number, optional date, menu with move, insert and delete), a time axis, and Event blocks. Horizontal scroll when many Days.
+- **Days**: columns side by side, each with a header (drag handle for reordering, Day number, optional date, menu with add Event, move, insert and delete) and one "Add Day" button after the last Day, a time axis, and Event blocks. Horizontal scroll when many Days.
 - **Todos** panel (Trip Todos, with Event Todos grouped under their Event).
 - A top bar: Trip title, view switch (Schedule / Map), Notes, collaborators and the account spot (top right). Share, Export, the language switch and the theme switch sit at the bottom of the left sidebar.
 - A floating **Notes panel**, opened from anywhere with a keyboard shortcut: a field for a new Note on top (focused on open), then pinned Notes, then the rest by most recent edit. Markdown is edited in place.

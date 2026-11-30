@@ -189,3 +189,15 @@ describe("an Editor's Trip", () => {
     expect(screen.queryByRole("button", { name: "Delete Trip…" })).toBeNull();
   });
 });
+
+describe("the N shortcut", () => {
+  it("adds the new Event to the Day whose header has the focus", async () => {
+    vi.mocked(listTrips).mockResolvedValue([makeTrip({ title: "Kyoto", days: [makeDay(1, [makeEvent({ title: "Fushimi Inari" })]), makeDay(2, [])] })]);
+    renderApp(<App />);
+    await screen.findByText("Fushimi Inari");
+    screen.getByRole("button", { name: "Day 2 menu" }).focus();
+    await userEvent.keyboard("n");
+    expect(await screen.findByText(/^New Event ·/)).toBeTruthy();
+    expect(screen.getByText(/^New Event ·/).closest("[data-drop]")).toBe(document.querySelectorAll(".day-timeline")[1]);
+  });
+});

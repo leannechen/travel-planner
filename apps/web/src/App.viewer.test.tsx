@@ -82,7 +82,7 @@ describe("a share link, opened without logging in", () => {
     open();
     await screen.findByText("Kiyomizu-dera");
 
-    for (const name of [/^Notes/, "Share", "Trip settings", "Move earlier", "Move later", "Delete Day", "Add Event", "Add to Backlog"]) {
+    for (const name of [/^Notes/, "Share", "Trip settings", "Move earlier", "Move later", "Delete Day", "Add Event", "Add to Backlog", "Add Day", "Day 1 menu"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
     expect(screen.queryByRole("heading", { name: /^Archive/ })).toBeNull();

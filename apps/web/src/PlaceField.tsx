@@ -3,7 +3,7 @@ import { MapPin, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, searchPlaces } from "./api";
 import { rememberPlaces, usePlace } from "./placeCache";
-import { useT } from "./preferences";
+import { usePreferences, useT } from "./preferences";
 
 const SEARCH_DELAY_MS = 250;
 
@@ -20,6 +20,7 @@ type Props = {
 // address, and can be removed. Only the place's id is passed on (ADR 0007).
 export function PlaceField({ label, value, onChange, optional }: Props) {
   const t = useT();
+  const { language } = usePreferences();
   const { place, status: lookup } = usePlace(value);
   const removeButton = useRef<HTMLButtonElement>(null);
   // Set when a place was just chosen: the field changes, so focus moves to its Remove button.
@@ -52,10 +53,10 @@ export function PlaceField({ label, value, onChange, optional }: Props) {
     setState("searching");
     let stale = false;
     const timer = setTimeout(() => {
-      searchPlaces(text)
+      searchPlaces(text, language)
         .then((found) => {
           if (stale) return;
-          rememberPlaces(found);
+          rememberPlaces(found, language);
           setResults(found);
           setActive(0);
           setState("idle");
@@ -72,10 +73,10 @@ export function PlaceField({ label, value, onChange, optional }: Props) {
       stale = true;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, language]);
 
   function choose(found: Place) {
-    rememberPlaces([found]);
+    rememberPlaces([found], language);
     setQuery("");
     setResults([]);
     setOpen(false);

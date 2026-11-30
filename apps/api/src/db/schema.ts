@@ -171,7 +171,10 @@ export const eventImages = pgTable("event_images", {
 // place ids but not the rest beyond a limited time, so rows are refreshed when older than that
 // (ADR 0007). Events refer to a place by id only.
 export const places = pgTable("places", {
-  id: text().primaryKey(),
+  id: text().notNull(),
+  // The language the name, address and area are in ("en" or "zh"): one row per place and language.
+  // The hours and the photo below do not depend on it.
+  language: text().notNull().default("en"),
   name: text().notNull(),
   address: text().notNull(),
   // The short area ("Fushimi Ward, Kyoto"); an empty string means the provider has none, null that
@@ -190,7 +193,7 @@ export const places = pgTable("places", {
   // a null `photo` means the place has none, which is not asked again before it is old.
   photo: jsonb().$type<PlacePhotoRef>(),
   photoFetchedAt: timestamp({ withTimezone: true }),
-});
+}, (t) => [primaryKey({ columns: [t.id, t.language] })]);
 
 // Which place a generated Event's query found (ADR 0008), so the same query is not searched again.
 // Only the place id is kept, which the provider's terms allow; `placeId` null means nothing was found.

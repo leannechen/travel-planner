@@ -25,6 +25,7 @@ import {
   type CreateLegInput,
   type CreateTripInput,
   type GenerateTripInput,
+  type PlaceLanguage,
   type AcceptedInvitation,
   type DeletedEvent,
   type InvitationPreview,
@@ -133,11 +134,14 @@ export const setSharedLink = (token: string | undefined) => {
 
 const sharedUrl = (path: string) => `/api/shared/${encodeURIComponent(sharedToken!)}${path}`;
 
-export const searchPlaces = (query: string) =>
-  request(`/api/places/search?q=${encodeURIComponent(query)}`, placesSchema).then((r) => r.places);
+// Names and addresses come in the interface language.
+export const searchPlaces = (query: string, language: PlaceLanguage) =>
+  request(`/api/places/search?q=${encodeURIComponent(query)}&lang=${language}`, placesSchema).then((r) => r.places);
 
-export const getPlaces = (ids: string[]) =>
-  (sharedToken ? requestPublic(sharedUrl(`/places?ids=${encodeURIComponent(ids.join(","))}`), placesSchema) : request(`/api/places?ids=${encodeURIComponent(ids.join(","))}`, placesSchema)).then((r) => r.places);
+export const getPlaces = (ids: string[], language: PlaceLanguage) => {
+  const query = `ids=${encodeURIComponent(ids.join(","))}&lang=${language}`;
+  return (sharedToken ? requestPublic(sharedUrl(`/places?${query}`), placesSchema) : request(`/api/places?${query}`, placesSchema)).then((r) => r.places);
+};
 
 // Opening hours by place id; a place without hours is left out.
 export const getOpeningHours = (ids: string[]) => {
@@ -158,7 +162,7 @@ export const getGeneration = (id: string) => request(`/api/generations/${encodeU
 export const createTrip = (input: CreateTripInput) => request("/api/trips", tripSchema, input);
 
 // The user's copy of the sample Trip: made on the first call, the same one after that (PRD §1).
-export const openSampleTrip = () => request("/api/sample-trip", sampleTripResponseSchema, undefined, "POST");
+export const openSampleTrip = (language: PlaceLanguage) => request(`/api/sample-trip?lang=${language}`, sampleTripResponseSchema, undefined, "POST");
 
 // Trip settings; the answer is the title, start date and default travel mode as saved.
 export const updateTrip = (tripId: string, input: UpdateTripInput) =>
@@ -172,8 +176,8 @@ export async function exportBackup(tripId: string): Promise<string> {
 }
 
 // A new Trip from the text of a backup file; the API says if it is not one (`invalid_backup`).
-export async function importBackup(text: string): Promise<Trip> {
-  const res = await send("/api/trips/import", { method: "POST", headers: { "content-type": "application/json" }, body: text });
+export async function importBackup(text: string, language: PlaceLanguage): Promise<Trip> {
+  const res = await send(`/api/trips/import?lang=${language}`, { method: "POST", headers: { "content-type": "application/json" }, body: text });
   if (!res.ok) throw await failure(res);
   return tripSchema.parse(await res.json());
 }

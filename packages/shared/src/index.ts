@@ -22,6 +22,12 @@ export const MAX_NIGHTS = 365;
 // A place is stored on an Event by its provider id only (Google allows storing place ids, not the
 // rest of its place data; ADR 0007). The name, address and coordinates are looked up by id.
 export const placeIdSchema = z.string().trim().min(1).max(300);
+export const INTERFACE_LANGUAGES = ["en", "zh"] as const;
+
+// The language place names and addresses are asked in.
+export const placeLanguageSchema = z.enum(INTERFACE_LANGUAGES);
+export type PlaceLanguage = z.infer<typeof placeLanguageSchema>;
+
 export const placeSchema = z.object({
   id: placeIdSchema,
   name: z.string(),
@@ -29,6 +35,8 @@ export const placeSchema = z.object({
   // A short form of the address for the Event block, like "Fushimi Ward, Kyoto"; empty when the
   // provider has none. Never stored on an Event (PRD §3.2).
   area: z.string(),
+  // Set only when the text is not in the asked language, because that could not be fetched.
+  language: placeLanguageSchema.optional(),
   lat: z.number(),
   lng: z.number(),
   // Local time at the place, minutes ahead of UTC; used to turn a Day's clock time into a departure time.
@@ -407,7 +415,7 @@ export const MAX_AI_EVENTS_PER_DAY = 6;
 export const MAX_AI_PLACE_LOOKUPS = 60;
 export const MAX_AI_PROMPT_LENGTH = 1000;
 // The interface languages; the Trip is written in the one the user has.
-export const AI_LANGUAGES = ["en", "zh"] as const;
+export const AI_LANGUAGES = INTERFACE_LANGUAGES;
 export const generateTripInputSchema = z.object({
   prompt: z.string().trim().min(1, "Describe the trip").max(MAX_AI_PROMPT_LENGTH),
   language: z.enum(AI_LANGUAGES),

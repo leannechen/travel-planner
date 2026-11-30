@@ -116,7 +116,7 @@ async function run(db: Db, deps: GenerationDeps, row: Row, input: GenerateTripIn
     usage = answer.usage;
     const trip = normalizeItinerary(answer.itinerary, { fallbackTitle: input.prompt.slice(0, 60) });
     if (!trip) throw new GeneratorError("The itinerary has no Events", "unusable");
-    tripId = await writeTripSeed(db, deps, row.userId, await withPlaces(db, deps, trip));
+    tripId = await writeTripSeed(db, deps, row.userId, await withPlaces(db, deps, trip), { language: input.language });
   } catch (err) {
     if (!(err instanceof GeneratorError)) console.error("AI generation failed", err);
     if (err instanceof GeneratorError) {

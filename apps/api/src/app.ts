@@ -20,6 +20,7 @@ import {
   MAX_PLACE_IDS,
   MAX_PLACE_QUERY_LENGTH,
   placeIdSchema,
+  placeLanguageSchema,
   showsOpeningHours,
   reorderDaysInputSchema,
   restoreDayInputSchema,
@@ -101,8 +102,10 @@ const areaParamsSchema = z.object({ tripId: z.uuid(), area: holdingAreaSchema })
 const UNKNOWN_PLACE = "That place is not known";
 const LODGING_ERROR = "A Lodging needs at least one night, and every night must fall on a Day of the Trip";
 
-const searchQuerySchema = z.object({ q: z.string().trim().min(1).max(MAX_PLACE_QUERY_LENGTH) });
+const placeLanguage = placeLanguageSchema.default("en");
+const searchQuerySchema = z.object({ q: z.string().trim().min(1).max(MAX_PLACE_QUERY_LENGTH), lang: placeLanguage });
 const idsQuerySchema = z.object({
+  lang: placeLanguage,
   ids: z
     .string()
     .transform((value) => value.split(",").filter(Boolean))
@@ -219,8 +222,8 @@ export function createApp(db: Db, options: { places?: PlaceProvider; routes?: Ro
 
   app.get("/api/shared/:token/places", async (req, res) => {
     const { token } = shareParamsSchema.parse(req.params);
-    const { ids } = idsQuerySchema.parse(req.query);
-    res.json({ places: await getPlaces(db, depsFor(req, res).places, await sharedPlaceIds(db, token, ids)) });
+    const { ids, lang } = idsQuerySchema.parse(req.query);
+    res.json({ places: await getPlaces(db, depsFor(req, res).places, await sharedPlaceIds(db, token, ids), new Date(), lang) });
   });
 
   app.get("/api/shared/:token/opening-hours", async (req, res) => {
@@ -331,13 +334,13 @@ export function createApp(db: Db, options: { places?: PlaceProvider; routes?: Ro
   });
 
   app.get("/api/places/search", async (req, res) => {
-    const { q } = searchQuerySchema.parse(req.query);
-    res.json({ places: await searchPlaces(db, depsFor(req, res).places, q) });
+    const { q, lang } = searchQuerySchema.parse(req.query);
+    res.json({ places: await searchPlaces(db, depsFor(req, res).places, q, new Date(), lang) });
   });
 
   app.get("/api/places", async (req, res) => {
-    const { ids } = idsQuerySchema.parse(req.query);
-    res.json({ places: await getPlaces(db, depsFor(req, res).places, ids) });
+    const { ids, lang } = idsQuerySchema.parse(req.query);
+    res.json({ places: await getPlaces(db, depsFor(req, res).places, ids, new Date(), lang) });
   });
 
   // The opening hours for these places, for the Events that have them on. A place without hours, or
@@ -425,7 +428,8 @@ export function createApp(db: Db, options: { places?: PlaceProvider; routes?: Ro
     // would need more than are left today is refused rather than written with places or Legs missing.
     // Writing draws on what was counted, and what it did not use is given back.
     const caller = callerOf(req, res);
-    const needed = await seedLookupCost(db, parsed.data.trip);
+    const lang = placeLanguage.parse(req.query.lang);
+    const needed = await seedLookupCost(db, parsed.data.trip, lang);
     try {
       await takeUsage(db, caller, "lookup", needed);
     } catch (err) {
@@ -440,7 +444,7 @@ export function createApp(db: Db, options: { places?: PlaceProvider; routes?: Ro
       else await takeUsage(db, caller, kind);
     });
     try {
-      const tripId = (await writeTripSeed(db, deps, res.locals.userId, parsed.data.trip, { images, maxImages: MAX_STORED_IMAGES }))!;
+      const tripId = (await writeTripSeed(db, deps, res.locals.userId, parsed.data.trip, { images, maxImages: MAX_STORED_IMAGES, language: lang }))!;
       const [trip] = await listTrips(db, res.locals.userId, tripId);
       res.status(201).json(trip);
     } catch (err) {
@@ -469,7 +473,8 @@ export function createApp(db: Db, options: { places?: PlaceProvider; routes?: Ro
   // The user's copy of the sample Trip, made on the first request and opened after that (PRD §1).
   // Guests too: this is how a new visitor gets a first Trip.
   app.post("/api/sample-trip", async (req, res) => {
-    const opened: SampleTripResponse = await openSampleTrip(db, depsFor(req, res), res.locals.userId, undefined, provider);
+    const lang = placeLanguage.parse(req.query.lang);
+    const opened: SampleTripResponse = await openSampleTrip(db, depsFor(req, res), res.locals.userId, undefined, provider, lang);
     res.status(opened.created ? 201 : 200).json(opened);
   });
 

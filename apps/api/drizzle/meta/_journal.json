@@ -183,6 +183,13 @@
       "when": 1792851550196,
       "tag": "0025_guest_last_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796009619688,
+      "tag": "0026_strong_butterfly",
+      "breakpoints": true
     }
   ]
 }

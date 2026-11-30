@@ -1,7 +1,7 @@
 import { daySchema, dayDeletionSchema, deletedEventSchema, eventSchema, healthResponseSchema, noteSchema, tripSchema } from "@travel-planner/shared";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { trips, users, days, events } from "./db/schema";
+import { trips, users, days, events, places as placesTable } from "./db/schema";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestApp } from "../test/test-app";
 import { fakePlaceProvider, PlaceProviderError } from "./places";
@@ -1424,6 +1424,20 @@ describe("places", () => {
     const ids = places.map((p) => p.id).slice(0, 2).join(",");
     const looked = (await (await fetch(`${app.baseUrl}/api/places?ids=${encodeURIComponent(ids)}`)).json()) as { places: unknown[] };
     expect(looked.places).toHaveLength(2);
+  });
+
+  it("answers in the asked language, English without one, and rejects other languages", async () => {
+    const nameFrom = async (path: string) => ((await (await fetch(`${app.baseUrl}${path}`)).json()) as { places: { name: string }[] }).places[0]!.name;
+    expect(await nameFrom("/api/places/search?q=kinkaku&lang=zh")).toBe("金閣寺");
+    expect(await nameFrom("/api/places?ids=fake:kinkaku-ji&lang=zh")).toBe("金閣寺");
+    expect(await nameFrom("/api/places?ids=fake:kinkaku-ji")).toBe("Kinkaku-ji");
+    expect((await fetch(`${app.baseUrl}/api/places?ids=fake:kinkaku-ji&lang=fr`)).status).toBe(400);
+  });
+
+  it("caches a new sample Trip's places in the language it was opened in", async () => {
+    expect((await post("/api/sample-trip?lang=zh", {})).status).toBeLessThan(300);
+    const rows = await app.db.select().from(placesTable).where(eq(placesTable.id, "fake:kinkaku-ji"));
+    expect(rows.map((r) => r.language)).toContain("zh");
   });
 
   it("rejects an empty search and too many ids", async () => {

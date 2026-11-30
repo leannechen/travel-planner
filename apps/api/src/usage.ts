@@ -147,13 +147,13 @@ export function meteredPlaces(provider: PlaceProvider, use: Use): PlaceProvider 
   return {
     name: provider.name,
     findId: (query) => provider.findId(query),
-    async search(query) {
+    async search(query, language) {
       await use("search");
-      return provider.search(query);
+      return provider.search(query, language);
     },
-    async get(id) {
+    async get(id, language) {
       await use("lookup");
-      return provider.get(id);
+      return provider.get(id, language);
     },
     async getOpeningHours(id) {
       await use("lookup");

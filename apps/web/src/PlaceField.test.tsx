@@ -45,7 +45,7 @@ describe("PlaceField", () => {
     await user.type(screen.getByRole("combobox", { name: "Location" }), "kin");
     await user.click(await screen.findByRole("option", { name: /Kinkaku-ji/ }));
     expect(onChange).toHaveBeenCalledWith("p1");
-    expect(vi.mocked(searchPlaces)).toHaveBeenLastCalledWith("kin");
+    expect(vi.mocked(searchPlaces)).toHaveBeenLastCalledWith("kin", "en");
     // The chosen place is shown with its name and address.
     expect(screen.getByText("Kinkaku-ji")).toBeTruthy();
     expect(screen.getByText("Kita Ward, Kyoto")).toBeTruthy();

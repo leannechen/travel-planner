@@ -336,7 +336,7 @@ describe("Google place provider", () => {
 
   it("reads a place by id, and answers undefined for an id Google does not know", async () => {
     const provider = googlePlaceProvider("KEY", ((url: string) =>
-      url.endsWith("/ChIJ123") ? reply(googlePlace) : reply({}, 404)) as unknown as typeof fetch);
+      url.includes("/ChIJ123?") ? reply(googlePlace) : reply({}, 404)) as unknown as typeof fetch);
     expect((await provider.get("ChIJ123"))?.name).toBe("Kinkaku-ji");
     expect(await provider.get("missing")).toBeUndefined();
   });
@@ -346,7 +346,7 @@ describe("Google place provider", () => {
     const provider = googlePlaceProvider("KEY", fetchFn as unknown as typeof fetch);
     expect(await provider.get("fake:nara park")).toBeUndefined();
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://places.googleapis.com/v1/places/fake%3Anara%20park");
+    expect(url).toBe("https://places.googleapis.com/v1/places/fake%3Anara%20park?languageCode=en");
     expect(init.headers).toMatchObject({ "X-Goog-FieldMask": "id,displayName,formattedAddress,addressComponents,location,utcOffsetMinutes" });
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
@@ -363,5 +363,53 @@ describe("Google place provider", () => {
     const provider = googlePlaceProvider("KEY", (() => reply({}, 403)) as unknown as typeof fetch);
     await expect(provider.search("x")).rejects.toThrow("Place search failed (403)");
     await expect(provider.get("x")).rejects.toThrow("Place lookup failed (403)");
+  });
+});
+
+describe("place data by interface language", () => {
+  const KINKAKU = "fake:kinkaku-ji";
+
+  it("searches in the asked language and keeps each language's data apart", async () => {
+    const [zh] = await searchPlaces(app.db, fakePlaceProvider(), "金閣寺", new Date(), "zh");
+    expect(zh).toMatchObject({ id: KINKAKU, name: "金閣寺" });
+    expect((await getPlaces(app.db, fakePlaceProvider(), [KINKAKU], new Date(), "en"))[0]!.name).toBe("Kinkaku-ji");
+    expect((await getPlaces(app.db, fakePlaceProvider(), [KINKAKU], new Date(), "zh"))[0]!.name).toBe("金閣寺");
+  });
+
+  it("uses cached data of any language, without asking again, when no language is asked for", async () => {
+    await getPlaces(app.db, fakePlaceProvider(), [KINKAKU], new Date(), "zh");
+    const down = { ...fakePlaceProvider(), get: async () => Promise.reject(new Error("asked")) };
+    expect(await getPlaces(app.db, down, [KINKAKU])).toHaveLength(1);
+    expect(await uncachedPlaceIds(app.db, [KINKAKU])).toEqual([]);
+  });
+
+  it("serves the other language when the asked one cannot be fetched", async () => {
+    await getPlaces(app.db, fakePlaceProvider(), [KINKAKU], new Date(), "en");
+    const down = { ...fakePlaceProvider(), get: async () => Promise.reject(new PlaceProviderError("down")) };
+    // Marked, so the browser does not keep it as the asked language's data.
+    expect((await getPlaces(app.db, down, [KINKAKU], new Date(), "zh"))[0]).toMatchObject({ name: "Kinkaku-ji", language: "en" });
+  });
+
+  it("keeps opening hours when the place is cached in a second language", async () => {
+    let asked = 0;
+    const inner = fakePlaceProvider();
+    const provider = { ...inner, getOpeningHours: (id: string) => (asked++, inner.getOpeningHours(id)) };
+    await getPlaces(app.db, provider, [KINKAKU], new Date(), "en");
+    await getOpeningHours(app.db, provider, [KINKAKU]);
+    await getPlaces(app.db, provider, [KINKAKU], new Date(), "zh");
+    expect((await getOpeningHours(app.db, provider, [KINKAKU])).has(KINKAKU)).toBe(true);
+    expect(asked).toBe(1);
+  });
+
+  it("asks Google for the language", async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ places: [] })));
+    const google = googlePlaceProvider("KEY", fetchFn as unknown as typeof fetch);
+    await google.search("金閣寺", "zh");
+    await google.get("abc", "zh");
+    await google.get("abc");
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit][];
+    expect(JSON.parse(calls[0]![1].body as string)).toMatchObject({ languageCode: "zh-TW" });
+    expect(calls[1]![0]).toContain("?languageCode=zh-TW");
+    expect(calls[2]![0]).toContain("?languageCode=en");
   });
 });

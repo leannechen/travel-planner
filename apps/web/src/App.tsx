@@ -78,7 +78,7 @@ import { useUnsavedGuard } from "./unsavedGuard";
 import { UnsavedDialog } from "./UnsavedDialog";
 import { NotesPanel } from "./NotesPanel";
 import { Sidebar } from "./Sidebar";
-import { useT } from "./preferences";
+import { usePreferences, useT } from "./preferences";
 import { ShortcutSheet } from "./ShortcutSheet";
 import { Toast } from "./Toast";
 import { TitleForm } from "./TitleForm";
@@ -210,7 +210,7 @@ export function App() {
 }
 
 function Workspace({ joinedMessage }: { joinedMessage?: string }) {
-  const t = useT();
+  const { t, language } = usePreferences();
   const auth = useAuth();
   const phone = useIsPhone();
   // The session ended: the Trip stays on screen, read-only, until the user logs in again.
@@ -331,7 +331,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
 
   // A new Trip from a backup file; it opens like a Trip just made.
   async function handleImportBackup(file: File) {
-    const trip = await importBackup(await file.text());
+    const trip = await importBackup(await file.text(), language);
     setTrips((current) => [trip, ...(current ?? [])]);
     switchTrip(trip.id);
   }

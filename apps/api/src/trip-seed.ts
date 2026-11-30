@@ -1,4 +1,4 @@
-import { adjacentPairs, legEndpoints, tripSeedSchema, type SeedEvent, type TripSeedInput } from "@travel-planner/shared";
+import { adjacentPairs, legEndpoints, tripSeedSchema, type PlaceLanguage, type SeedEvent, type TripSeedInput } from "@travel-planner/shared";
 import type { Db } from "./db/client";
 import { count, eq, sql } from "drizzle-orm";
 import { days, eventImages, events, notes, todos, trips, users } from "./db/schema";
@@ -35,7 +35,8 @@ export async function writeTripSeed(
   deps: LegDeps,
   ownerId: string,
   input: TripSeedInput,
-  options: { sampleOf?: string; images?: ImageStore; maxImages?: { account: number; guest: number } } = {},
+  // `language` is the one the places are cached in, so the Trip shows without looking them up again.
+  options: { sampleOf?: string; images?: ImageStore; maxImages?: { account: number; guest: number }; language?: PlaceLanguage } = {},
 ): Promise<string | undefined> {
   const seed = tripSeedSchema.parse(input);
   // Ids are made here so Todos and Legs can refer to their Events before anything is written.
@@ -65,7 +66,7 @@ export async function writeTripSeed(
 
   // Fetched now so the places are in the cache before anything asks for them.
   const placeIds = all.flatMap((e) => [e.placeId, e.destinationId].filter((id): id is string => id !== null));
-  await getPlaces(db, deps.places, placeIds).catch((err: unknown) => {
+  await getPlaces(db, deps.places, placeIds, new Date(), options.language).catch((err: unknown) => {
     if (!isProviderError(err)) throw err;
   });
 
@@ -195,11 +196,11 @@ async function addLegs(db: Db, deps: LegDeps, tripId: string, dayLists: SeedEven
 // At most how many provider lookups writing the seed takes (plan step 33): one per place that is not
 // cached, and per Leg one for the travel time (which may be cached) and one for each of its places
 // that is still not cached then (a place the provider does not know is asked about again).
-export async function seedLookupCost(db: Db, input: TripSeedInput): Promise<number> {
+export async function seedLookupCost(db: Db, input: TripSeedInput, language?: PlaceLanguage): Promise<number> {
   const seed = tripSeedSchema.parse(input);
   const all = [...seed.days.flat(), ...seed.backlog, ...seed.archive];
   const placeIds = all.flatMap((e) => [e.placeId, e.destinationId].filter((id): id is string => id !== null));
   const dayLists = seed.days.map((list) => list.map((e, i) => ({ ...e, id: String(i) })));
-  const uncached = new Set(await uncachedPlaceIds(db, placeIds));
+  const uncached = new Set(await uncachedPlaceIds(db, placeIds, new Date(), language));
   return legsAskedFor(dayLists).reduce((n, leg) => n + 1 + leg.placeIds.filter((id) => uncached.has(id)).length, uncached.size);
 }

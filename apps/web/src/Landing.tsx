@@ -16,7 +16,7 @@ type Variant = "new" | "guest" | "account" | "account-empty";
 // without logging in; anyone with a Trip (a guest's in this browser, or an account's) can continue
 // with the one opened last. Opening the sample again opens the copy they already have.
 export function Landing({ loggedOut, onOpenTrip }: { loggedOut: boolean; onOpenTrip: (tripId: string) => void }) {
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
   const auth = useAuth();
   const [toastDismissed, setToastDismissed] = useState(false);
   // After logging in from this page, the guest's Trips were added to the account.
@@ -60,7 +60,7 @@ export function Landing({ loggedOut, onOpenTrip }: { loggedOut: boolean; onOpenT
     setOpening(true);
     setFailed(false);
     try {
-      onOpenTrip((await openSampleTrip()).tripId);
+      onOpenTrip((await openSampleTrip(language)).tripId);
     } catch {
       setOpening(false);
       setFailed(true);

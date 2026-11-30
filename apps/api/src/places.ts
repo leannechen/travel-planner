@@ -1,4 +1,4 @@
-import { daily, openingHoursSchema, placePhotoRefSchema, placeSchema, WEEK_MINUTES, type OpeningHours, type Place, type PlacePhoto, type PlacePhotoRef } from "@travel-planner/shared";
+import { daily, openingHoursSchema, placePhotoRefSchema, placeSchema, WEEK_MINUTES, type OpeningHours, type Place, type PlaceLanguage, type PlacePhoto, type PlacePhotoRef } from "@travel-planner/shared";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "./db/client";
@@ -10,11 +10,12 @@ import { UsageLimitError } from "./usage";
 export type PlaceProvider = {
   // Which provider this is ("google", "fake"): ids from one are not used with another.
   name: string;
-  search(query: string): Promise<Place[]>;
+  // Names and addresses are in the given language where the provider has them (default English).
+  search(query: string, language?: PlaceLanguage): Promise<Place[]>;
   // The id of the first place a query finds, or undefined when it finds none. Cheaper than a search:
   // only the id is asked for (ADR 0008).
   findId(query: string): Promise<string | undefined>;
-  get(id: string): Promise<Place | undefined>;
+  get(id: string, language?: PlaceLanguage): Promise<Place | undefined>;
   // The usual weekly opening hours, or undefined when the provider has none for the place (or does
   // not know it). Asked for only when the user turns opening hours on (PRD §3.5).
   getOpeningHours(id: string): Promise<OpeningHours | undefined>;
@@ -84,6 +85,17 @@ const FAKE_HOURS: Record<string, OpeningHours> = {
   "fake:todai-ji": { ...daily(h(8), h(17)), status: "closed-temporarily" },
 };
 
+// The Chinese names of some of the fake places, so the place language can be tried without a key.
+const FAKE_ZH_NAMES: Record<string, string> = {
+  "fake:fushimi-inari": "伏見稻荷大社",
+  "fake:kinkaku-ji": "金閣寺",
+  "fake:kyoto-station": "京都車站",
+  "fake:osaka-castle": "大阪城",
+};
+
+const inLanguage = (place: Place, language: PlaceLanguage = "en"): Place =>
+  language === "zh" ? { ...place, name: FAKE_ZH_NAMES[place.id] ?? place.name } : place;
+
 // Places without a photo among the fake ones, so that case can be tried.
 const FAKE_WITHOUT_PHOTO = new Set(["fake:granvia-kyoto", "fake:beppu-port"]);
 
@@ -100,9 +112,11 @@ function fakePhotoUri(name: string): string {
 }
 
 export function fakePlaceProvider(): PlaceProvider {
-  const search = async (query: string) => {
+  const search = async (query: string, language?: PlaceLanguage) => {
     const q = query.trim().toLowerCase();
-    return FAKE_PLACES.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(q)).slice(0, MAX_SEARCH_RESULTS);
+    return FAKE_PLACES.filter((p) => `${p.name} ${FAKE_ZH_NAMES[p.id] ?? ""} ${p.address}`.toLowerCase().includes(q))
+      .slice(0, MAX_SEARCH_RESULTS)
+      .map((p) => inLanguage(p, language));
   };
   return {
     name: "fake",
@@ -118,8 +132,9 @@ export function fakePlaceProvider(): PlaceProvider {
     async findId(query) {
       return (await search(query))[0]?.id;
     },
-    async get(id) {
-      return FAKE_PLACES.find((p) => p.id === id);
+    async get(id, language) {
+      const place = FAKE_PLACES.find((p) => p.id === id);
+      return place && inLanguage(place, language);
     },
     async getOpeningHours(id) {
       return FAKE_HOURS[id];
@@ -219,6 +234,9 @@ const PHOTO_WIDTH_PX = 1200;
 
 const REQUEST_TIMEOUT_MS = 5000;
 
+// The interface languages as Google names them.
+const GOOGLE_LANGUAGES: Record<PlaceLanguage, string> = { en: "en", zh: "zh-TW" };
+
 const FIELDS = "id,displayName,formattedAddress,addressComponents,location,utcOffsetMinutes";
 const HOURS_FIELDS = "id,regularOpeningHours,businessStatus";
 
@@ -240,11 +258,11 @@ export function googlePlaceProvider(apiKey: string, fetchFn: typeof fetch = fetc
   }
   return {
     name: "google",
-    async search(query) {
+    async search(query, language = "en") {
       const { body } = await call("search", `${base}/places:searchText`, {
         method: "POST",
         headers: { "content-type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": FIELDS.split(",").map((f) => `places.${f}`).join(",") },
-        body: JSON.stringify({ textQuery: query, maxResultCount: MAX_SEARCH_RESULTS }),
+        body: JSON.stringify({ textQuery: query, maxResultCount: MAX_SEARCH_RESULTS, languageCode: GOOGLE_LANGUAGES[language] }),
       });
       return ((body as { places?: unknown[] }).places ?? []).map(fromGoogle).filter((p): p is Place => p !== undefined);
     },
@@ -259,8 +277,8 @@ export function googlePlaceProvider(apiKey: string, fetchFn: typeof fetch = fetc
       if (!parsed.success) throw new PlaceProviderError("Place search failed (unexpected answer)");
       return parsed.data.places?.[0]?.id;
     },
-    async get(id) {
-      const { body } = await call("lookup", `${base}/places/${encodeURIComponent(id)}`, {
+    async get(id, language = "en") {
+      const { body } = await call("lookup", `${base}/places/${encodeURIComponent(id)}?languageCode=${GOOGLE_LANGUAGES[language]}`, {
         headers: { "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": FIELDS },
       });
       return body === undefined ? undefined : fromGoogle(body);
@@ -302,15 +320,15 @@ export function placeProviderFromEnv(env: NodeJS.ProcessEnv = process.env): Plac
   return env.GOOGLE_MAPS_API_KEY ? googlePlaceProvider(env.GOOGLE_MAPS_API_KEY) : fakePlaceProvider();
 }
 
-async function remember(db: Db, found: Place[], now: Date) {
+async function remember(db: Db, found: Place[], language: PlaceLanguage, now: Date) {
   // One row per id: a repeated id in one statement makes Postgres refuse the whole insert.
   const once = [...new Map(found.map((p) => [p.id, p])).values()];
   if (once.length === 0) return;
   await db
     .insert(places)
-    .values(once.map((p) => ({ ...p, fetchedAt: now })))
+    .values(once.map((p) => ({ ...p, language, fetchedAt: now })))
     .onConflictDoUpdate({
-      target: places.id,
+      target: [places.id, places.language],
       set: { name: sql`excluded."name"`, address: sql`excluded."address"`, area: sql`excluded."area"`, lat: sql`excluded."lat"`, lng: sql`excluded."lng"`, utcOffsetMinutes: sql`excluded."utcOffsetMinutes"`, fetchedAt: now },
     });
 }
@@ -372,43 +390,52 @@ export async function findPlaceIds(db: Db, provider: PlaceProvider, queries: str
 }
 
 // Searches the provider; what it returns is cached, so choosing a result needs no second lookup.
-export async function searchPlaces(db: Db, provider: PlaceProvider, query: string, now = new Date()): Promise<Place[]> {
-  const found = await provider.search(query);
-  await remember(db, found, now);
+export async function searchPlaces(db: Db, provider: PlaceProvider, query: string, now = new Date(), language: PlaceLanguage = "en"): Promise<Place[]> {
+  const found = await provider.search(query, language);
+  await remember(db, found, language, now);
   return found;
 }
 
+type PlaceRow = typeof places.$inferSelect;
+
+const placeOfRow = ({ id, name, address, area, lat, lng, utcOffsetMinutes }: PlaceRow): Place =>
+  placeSchema.parse({ id, name, address, area: area ?? "", lat, lng, utcOffsetMinutes: utcOffsetMinutes ?? undefined });
+
 // The places for these ids, in the same order. Cached data younger than PLACE_CACHE_DAYS is used;
-// older or missing data is fetched again. An id the provider no longer knows is left out.
-export async function getPlaces(db: Db, provider: PlaceProvider, ids: string[], now = new Date()): Promise<Place[]> {
+// older or missing data is fetched again. An id the provider no longer knows is left out. Without a
+// language (for coordinates, or to check that a place exists) data cached in any language will do.
+export async function getPlaces(db: Db, provider: PlaceProvider, ids: string[], now = new Date(), language?: PlaceLanguage): Promise<Place[]> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
-  const rows = new Map((await db.select().from(places).where(inArray(places.id, unique))).map((r) => [r.id, r]));
+  const rows = await db.select().from(places).where(inArray(places.id, unique));
   const oldest = now.getTime() - PLACE_CACHE_DAYS * 24 * 60 * 60 * 1000;
   const known = new Map<string, Place>();
   const refetch: string[] = [];
-  // Fresh rows cached before the area existed (null): fetched again for the area, but served
-  // without one if that fails, as they were before.
-  const withoutArea = new Map<string, Place>();
+  // Fresh rows that are not quite what was asked for (another language, or cached before the area
+  // existed): fetched again, but served as they are if that fails.
+  const fallback = new Map<string, Place>();
   for (const id of unique) {
-    const row = rows.get(id);
-    const fresh = row && row.fetchedAt.getTime() > oldest;
-    if (row && fresh && row.area !== null) known.set(id, placeSchema.parse({ id, name: row.name, address: row.address, area: row.area, lat: row.lat, lng: row.lng, utcOffsetMinutes: row.utcOffsetMinutes ?? undefined }));
+    const fresh = rows.filter((r) => r.id === id && r.fetchedAt.getTime() > oldest);
+    const wanted = fresh.filter((r) => !language || r.language === language);
+    const usable = wanted.find((r) => r.area !== null);
+    if (usable) known.set(id, placeOfRow(usable));
     else {
-      if (row && fresh) withoutArea.set(id, placeSchema.parse({ id, name: row.name, address: row.address, area: "", lat: row.lat, lng: row.lng, utcOffsetMinutes: row.utcOffsetMinutes ?? undefined }));
+      const other = wanted[0] ?? fresh[0];
+      if (other) fallback.set(id, { ...placeOfRow(other), ...(language && other.language !== language && { language: other.language as PlaceLanguage }) });
       refetch.push(id);
     }
   }
-  const settled = await settleInBatches(refetch, (id) => provider.get(id));
-  const fresh = settled.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
+  const asked = language ?? "en";
+  const settled = await settleInBatches(refetch, (id) => provider.get(id, asked));
+  const fetched = settled.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
   // What did arrive is kept even when another lookup failed.
-  await remember(db, fresh, now);
-  for (const p of fresh) known.set(p.id, p);
+  await remember(db, fetched, asked, now);
+  for (const p of fetched) known.set(p.id, p);
   for (const [i, r] of settled.entries()) {
     const id = refetch[i]!;
-    if (r.status === "rejected" && withoutArea.has(id)) known.set(id, withoutArea.get(id)!);
+    if (r.status === "rejected" && fallback.has(id)) known.set(id, fallback.get(id)!);
   }
-  const failed = settled.find((r, i): r is PromiseRejectedResult => r.status === "rejected" && !withoutArea.has(refetch[i]!));
+  const failed = settled.find((r, i): r is PromiseRejectedResult => r.status === "rejected" && !fallback.has(refetch[i]!));
   if (failed) throw failed.reason;
   const gone = refetch.filter((id) => !known.has(id));
   if (gone.length > 0) await db.delete(places).where(inArray(places.id, gone));
@@ -416,13 +443,13 @@ export async function getPlaces(db: Db, provider: PlaceProvider, ids: string[], 
 }
 
 // The ids getPlaces would ask the provider about: those with no fresh cached place.
-export async function uncachedPlaceIds(db: Db, ids: string[], now = new Date()): Promise<string[]> {
+export async function uncachedPlaceIds(db: Db, ids: string[], now = new Date(), language?: PlaceLanguage): Promise<string[]> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
   const oldest = now.getTime() - PLACE_CACHE_DAYS * 24 * 60 * 60 * 1000;
   const cached = new Set(
-    (await db.select({ id: places.id, area: places.area, fetchedAt: places.fetchedAt }).from(places).where(inArray(places.id, unique)))
-      .filter((r) => r.fetchedAt.getTime() > oldest && r.area !== null)
+    (await db.select({ id: places.id, language: places.language, area: places.area, fetchedAt: places.fetchedAt }).from(places).where(inArray(places.id, unique)))
+      .filter((r) => r.fetchedAt.getTime() > oldest && r.area !== null && (!language || r.language === language))
       .map((r) => r.id),
   );
   return unique.filter((id) => !cached.has(id));
@@ -447,7 +474,10 @@ export async function getOpeningHours(db: Db, provider: PlaceProvider, ids: stri
   const unique = [...new Set(ids)];
   const found = new Map<string, OpeningHours>();
   if (unique.length === 0) return found;
-  const rows = new Map((await db.select().from(places).where(inArray(places.id, unique))).map((r) => [r.id, r]));
+  // Hours do not depend on the language, so of a place's rows the one that has the newest counts.
+  const stored = await db.select().from(places).where(inArray(places.id, unique));
+  stored.sort((a, b) => (a.hoursFetchedAt?.getTime() ?? 0) - (b.hoursFetchedAt?.getTime() ?? 0));
+  const rows = new Map(stored.map((r) => [r.id, r]));
   const refetch: string[] = [];
   for (const id of unique) {
     const row = rows.get(id);
@@ -472,7 +502,7 @@ export async function getOpeningHours(db: Db, provider: PlaceProvider, ids: stri
 export async function fetchOpeningHours(db: Db, provider: PlaceProvider, id: string, now = new Date()): Promise<OpeningHours | undefined> {
   const [place] = await getPlaces(db, provider, [id], now);
   if (!place) return undefined;
-  const [row] = await db.select().from(places).where(eq(places.id, id));
+  const [row] = await db.select().from(places).where(eq(places.id, id)).orderBy(sql`${places.hoursFetchedAt} desc nulls last`).limit(1);
   const oldest = now.getTime() - PLACE_CACHE_DAYS * 24 * 60 * 60 * 1000;
   if (row?.hoursFetchedAt && row.hoursFetchedAt.getTime() > oldest) return openingHoursSchema.safeParse(row.openingHours).data;
   const hours = await provider.getOpeningHours(id);
@@ -492,7 +522,12 @@ const mapsUriOf = (id: string) =>
 export async function getPlacePhoto(db: Db, provider: PlaceProvider, id: string, now = new Date()): Promise<PlacePhoto | undefined> {
   const [place] = await getPlaces(db, provider, [id], now);
   if (!place) return undefined;
-  const [row] = await db.select({ photo: places.photo, photoFetchedAt: places.photoFetchedAt }).from(places).where(eq(places.id, id));
+  const [row] = await db
+    .select({ photo: places.photo, photoFetchedAt: places.photoFetchedAt })
+    .from(places)
+    .where(eq(places.id, id))
+    .orderBy(sql`${places.photoFetchedAt} desc nulls last`)
+    .limit(1);
   const oldest = now.getTime() - PLACE_CACHE_DAYS * 24 * 60 * 60 * 1000;
 
   let ref: PlacePhotoRef | undefined;

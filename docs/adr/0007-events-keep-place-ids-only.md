@@ -6,6 +6,8 @@ Google's Places policies allow storing place ids indefinitely but not the rest o
 
 The cost is one extra lookup before a place can be shown (the web app keeps looked-up places for the session) and a place that Google no longer knows simply disappears from the cache; the Event keeps the id and shows no place data.
 
+Names and addresses are asked in the interface language (`languageCode`), so the cache holds one row per place and language. Opening hours and the photo reference do not depend on it; the newest row that has them counts. Server work that only needs coordinates, or only checks that a place exists, takes a row in any language, so it costs no extra lookup. When the asked language cannot be fetched, the other one is served.
+
 ## Considered Options
 
 - **Store name, address and coordinates on the Event**: the simplest read path, but it keeps Google content indefinitely, against the policy, and the copies would go stale.

@@ -1,4 +1,4 @@
-import type { Event, SeedEventInput, TravelMode, TripSeedInput } from "@travel-planner/shared";
+import type { Event, PlaceLanguage, SeedEventInput, TravelMode, TripSeedInput } from "@travel-planner/shared";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "./db/client";
 import { trips } from "./db/schema";
@@ -183,11 +183,12 @@ export async function openSampleTrip(
   userId: string,
   now = new Date(),
   providerKey: object = deps.places,
+  language?: PlaceLanguage,
 ): Promise<{ tripId: string; created: boolean }> {
   const existing = await existingCopy(db, userId);
   if (existing) return { tripId: existing, created: false };
 
-  const tripId = await writeTripSeed(db, deps, userId, sampleSeed(await resolvePlaces(deps, providerKey), now), { sampleOf: SAMPLE_KEY });
+  const tripId = await writeTripSeed(db, deps, userId, sampleSeed(await resolvePlaces(deps, providerKey), now), { sampleOf: SAMPLE_KEY, language });
   // Another request made the copy first.
   if (!tripId) return { tripId: (await existingCopy(db, userId))!, created: false };
   return { tripId, created: true };

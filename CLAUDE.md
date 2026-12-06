@@ -1,6 +1,6 @@
 # Travel Planner
 
-Product rules: docs/PRD.md. Vocabulary: CONTEXT.md. Build order and status: docs/implementation-plan.md.
+Product rules: docs/PRD.md. Vocabulary: CONTEXT.md. Build order and status: docs/implementation-plan.md. Where code goes and what may import what: docs/code-structure.md.
 
 Design work (screens, design system, PNG exports) goes to the `designer` agent. The design lives in docs/design/ (start with its README.md); the HTML files in docs/design/source/ are the source of truth.
 

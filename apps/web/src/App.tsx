@@ -10,15 +10,12 @@ import {
   moveEvent,
   keepAdjacentLegs,
   neighbour,
-  noteTitle,
   removeEvent,
   SNAP_MINUTES,
   upsertEvent,
   type Direction,
   type Areas,
   type DeletedEvent,
-  type Note,
-  type Todo,
 } from "@travel-planner/shared";
 import type { CreateEventInput, CreateTripInput, Day, Event, EventFields, Generation, LivePerson, Trip, UpdateEventInput } from "@travel-planner/shared";
 import { Map as MapIcon } from "lucide-react";
@@ -26,16 +23,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   addEvent,
   addHeldEvent,
-  addNote,
-  addTodo,
   createTrip,
   deleteEvent,
-  deleteNote,
-  deleteTodo,
   getMe,
   listTrips,
   restoreEvent,
-  restoreNote,
   removeEventImage,
   uploadEventImage,
   turnOffOpeningHours,
@@ -45,8 +37,6 @@ import {
   importBackup,
   turnOnOpeningHours,
   updateEvent,
-  updateNote,
-  updateTodo,
   writeActivity,
 } from "./api/api";
 import { AccountMenu, ExpiredBanner, GuestBanner, LoginErrorStrip } from "./auth/AccountMenu";
@@ -71,6 +61,8 @@ import { tripStartDate } from "./trips/tripDates";
 import { useUnsavedGuard } from "./events/unsavedGuard";
 import { UnsavedDialog } from "./events/UnsavedDialog";
 import { NotesPanel } from "./notes/NotesPanel";
+import { useNotes } from "./notes/useNotes";
+import { useTodos } from "./todos/useTodos";
 import { Sidebar } from "./ui/Sidebar";
 import { usePreferences, useT } from "./i18n/preferences";
 import { ShortcutSheet } from "./ui/ShortcutSheet";
@@ -196,14 +188,9 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   const [meId, setMeId] = useState<string | undefined>();
   const [toast, setToast] = useState<Toasted | undefined>(() => (joinedMessage ? { id: Date.now(), message: joinedMessage } : undefined));
   const [sheetOpen, setSheetOpen] = useState(false);
-  // The Trip whose Notes panel is open. The shortcut opens it for the Trip being worked on.
-  const [notesTripId, setNotesTripId] = useState<string | undefined>();
-  // The open panel's own close, which saves what is typed first.
-  const closeNotes = useRef<(() => Promise<boolean>) | undefined>(undefined);
-  // The same id, readable from a switch that finishes later.
-  const notesTripIdRef = useRef(notesTripId);
-  notesTripIdRef.current = notesTripId;
   const dismissToast = useCallback(() => setToast(undefined), []);
+  const notes = useNotes({ setTrips, failing, setToast, setSaveError });
+  const { notesTripId, closeNotes } = notes;
   // Changes when the user picks something else, so the panel starts fresh. It stays the same when
   // a new Event is saved, so the panel keeps its fields and focus.
   const [panelKey, setPanelKey] = useState(0);
@@ -354,13 +341,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
 
   const { refreshLegs, dropStaleLegAnswers, handleCreateLeg, handleChangeLegMode, handleSetLegDuration, handleDeleteLeg } = useLegs(setTrips);
 
-  function setTripNotes(tripId: string, change: (notes: Note[]) => Note[]) {
-    setTrips((current) => current?.map((trip) => (trip.id === tripId ? { ...trip, notes: change(trip.notes) } : trip)));
-  }
-
-  function setTripTodos(tripId: string, change: (todos: Todo[]) => Todo[]) {
-    setTrips((current) => current?.map((trip) => (trip.id === tripId ? { ...trip, todos: change(trip.todos) } : trip)));
-  }
+  const { setTripTodos, handleAddTodo, handleToggleTodo, handleDeleteTodo } = useTodos({ setTrips, failing });
 
   const { removal, confirmRemoval, answerRemoval } = useRemovalConfirmation(meId);
 
@@ -369,14 +350,14 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   async function apply(next: Heading | undefined) {
     if (next && "goHome" in next) {
       // Leaving for the Landing page: open Notes save first, and a failed save keeps the user here.
-      if (notesTripIdRef.current && closeNotes.current && !(await closeNotes.current())) return;
+      if (!(await notes.closeOpenNotes())) return;
       openLanding();
       return;
     }
     if (next && "switchTo" in next) {
       // Notes of the Trip being left close first, saving what is typed. A failed save keeps them
       // open, and the Trip stays.
-      if (notesTripIdRef.current && closeNotes.current && !(await closeNotes.current())) return;
+      if (!(await notes.closeOpenNotes())) return;
       setWantedTripId(next.switchTo);
       setChooser(false);
       setSelection(undefined);
@@ -399,7 +380,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     if (outcome === "blocked") {
       // An open Notes panel saves itself; when it cannot (the session has ended), a redirect would
       // lose its text, so stay and say so.
-      if (notesTripIdRef.current && closeNotes.current && !(await closeNotes.current())) {
+      if (!(await notes.closeOpenNotes())) {
         setToast({ id: Date.now(), message: t("auth.notesUnsaved") });
         return false;
       }
@@ -579,7 +560,8 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     }
   }
 
-  // The Todo handlers show a failure and pass it on, so a form can keep what was typed.
+  // Runs a change, showing its failure as the page's save error and passing it on, so a form can keep
+  // what was typed (the Todo and Note handlers).
   async function failing<T>(action: () => Promise<T>): Promise<T> {
     setSaveError(undefined);
     try {
@@ -590,49 +572,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     }
   }
 
-  const handleAddTodo = (tripId: string, text: string, eventId: string | null) =>
-    failing(async () => {
-      const todo = await addTodo(tripId, text, eventId);
-      setTripTodos(tripId, (todos) => [...todos, todo]);
-    });
-
-  const handleAddNote = (tripId: string, body: string) =>
-    failing(async () => {
-      const note = await addNote(tripId, body);
-      setTripNotes(tripId, (notes) => [note, ...notes]);
-      return note;
-    });
-
-  const handleUpdateNote = (tripId: string, noteId: string, input: { body?: string; pinned?: boolean }) =>
-    failing(async () => {
-      const note = await updateNote(tripId, noteId, input);
-      setTripNotes(tripId, (notes) => notes.map((n) => (n.id === note.id ? note : n)));
-    });
-
-  // Deleting a Note needs no confirmation; the toast offers Undo for a few seconds.
-  const handleDeleteNote = (tripId: string, note: Note) =>
-    failing(async () => {
-      await deleteNote(tripId, note.id);
-      setTripNotes(tripId, (notes) => notes.filter((n) => n.id !== note.id));
-      setToast({ id: Date.now(), message: t("notes.deleted", { title: noteTitle(note.body, t("notes.emptyTitle")) }), undo: () => undoDeleteNote(tripId, note) });
-    });
-
-  async function undoDeleteNote(tripId: string, note: Note) {
-    setToast(undefined);
-    setSaveError(undefined);
-    try {
-      const restored = await restoreNote(tripId, note);
-      setTripNotes(tripId, (notes) => [restored, ...notes.filter((n) => n.id !== restored.id)]);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t("day.undoFailed"));
-    }
-  }
-
-  function toggleNotes(tripId: string) {
-    if (notesTripId === tripId) return void closeNotes.current?.();
-    setNotesTripId(tripId);
-  }
-
   // The Trip the keyboard works on: the one shown.
 
   // Ctrl+Alt+N opens or closes the Notes panel from anywhere. (Browsers keep Ctrl+Shift+N, and
@@ -640,7 +579,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   function notesShortcut() {
     if (notesTripId) return void closeNotes.current?.();
     const target = currentTrip;
-    if (target) toggleNotes(target.id);
+    if (target) notes.toggleNotes(target.id);
   }
 
   // Selecting with the arrow keys moves the focus to the card too, without opening the panel's
@@ -794,18 +733,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const handleToggleTodo = (tripId: string, todo: Todo) =>
-    failing(async () => {
-      const saved = await updateTodo(tripId, todo.id, { done: !todo.done });
-      setTripTodos(tripId, (todos) => todos.map((t) => (t.id === saved.id ? saved : t)));
-    }).catch(() => undefined);
-
-  const handleDeleteTodo = (tripId: string, todo: Todo) =>
-    failing(async () => {
-      await deleteTodo(tripId, todo.id);
-      setTripTodos(tripId, (todos) => todos.filter((t) => t.id !== todo.id));
-    }).catch(() => undefined);
 
   // Changes only where and when an Event is, whatever else changed meanwhile.
   function withMove(areas: Areas, eventId: string, move: EventMove) {
@@ -974,7 +901,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
           onDeleteLeg={(leg) => handleDeleteLeg(trip.id, leg)}
           onToast={setToast}
           notesOpen={notesTripId === trip.id}
-          onToggleNotes={() => toggleNotes(trip.id)}
+          onToggleNotes={() => notes.toggleNotes(trip.id)}
           onShowShortcuts={() => setSheetOpen(true)}
           footer={<Sidebar onShowShortcuts={() => setSheetOpen(true)} />}
           onAddTodo={(text, eventId) => handleAddTodo(trip.id, text, eventId)}
@@ -1052,11 +979,11 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
           // Another Trip's Notes start fresh.
           key={notesTripId}
           notes={trips.find((t) => t.id === notesTripId)!.notes}
-          onAdd={(body) => handleAddNote(notesTripId, body)}
-          onUpdate={(noteId, input) => handleUpdateNote(notesTripId, noteId, input)}
-          onDelete={(note) => handleDeleteNote(notesTripId, note)}
+          onAdd={(body) => notes.handleAddNote(notesTripId, body)}
+          onUpdate={(noteId, input) => notes.handleUpdateNote(notesTripId, noteId, input)}
+          onDelete={(note) => notes.handleDeleteNote(notesTripId, note)}
           tripId={notesTripId}
-          onClose={() => setNotesTripId(undefined)}
+          onClose={() => notes.setNotesTripId(undefined)}
           closeRef={closeNotes}
         />
       )}

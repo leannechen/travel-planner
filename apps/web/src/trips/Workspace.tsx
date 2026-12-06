@@ -1,0 +1,495 @@
+import {
+  DEFAULT_TRIP_DAYS,
+  allEvents,
+  DEFAULT_DURATION_MINUTES,
+  DEFAULT_START_MINUTE,
+  isHoldingArea,
+} from "@travel-planner/shared";
+import type { Day, Event, EventFields } from "@travel-planner/shared";
+import { Map as MapIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccountMenu, ExpiredBanner, GuestBanner, LoginErrorStrip } from "../auth/AccountMenu";
+import { useAuth } from "../auth/AuthProvider";
+import { Collaborators } from "../sharing/Collaborators";
+import { ChangedEventsContext } from "../live/liveContext";
+import { TripIdContext } from "../events/eventImage";
+import { useLiveTrip } from "../live/useLiveTrip";
+import { ShareDialog } from "../sharing/ShareDialog";
+import { clearNotice, clearPendingEdits, keepPendingEdits, peekNotice, peekPendingEdits } from "../events/pendingEdits";
+import { useIsPhone } from "../ui/phone";
+import { useLegs } from "../legs/useLegs";
+import { EventPanel } from "../events/EventPanel";
+import { RemovalDialog, useRemovalConfirmation } from "../events/removalConfirmation";
+import type { Selection } from "../events/selection";
+import { useEventEditing } from "../events/useEventEditing";
+import { TripSettingsDialog } from "./TripSettingsDialog";
+import { tripStartDate } from "./tripDates";
+import { useUnsavedGuard } from "../events/unsavedGuard";
+import { UnsavedDialog } from "../events/UnsavedDialog";
+import { NotesPanel } from "../notes/NotesPanel";
+import { useNotes } from "../notes/useNotes";
+import { useTodos } from "../todos/useTodos";
+import { Sidebar } from "../ui/Sidebar";
+import { usePreferences } from "../i18n/preferences";
+import { ShortcutSheet } from "../ui/ShortcutSheet";
+import { Toast } from "../ui/Toast";
+import { TitleForm } from "./TitleForm";
+import { chooseTrip, hasTripInAddress, openLanding, readWantedTripId, rememberTripId, wantsTripList } from "./currentTrip";
+import { NewTripDialog } from "./NewTripDialog";
+import { TripListDialog } from "./TripListDialog";
+import { DeleteTripDialog } from "./DeleteTripDialog";
+import { useGeneratedTrips } from "../generation/useGeneratedTrips";
+import { TripCard, type Toasted } from "./TripCard";
+import { useTrips } from "./useTrips";
+import { useWorkspaceKeys } from "./useWorkspaceKeys";
+
+// Where the user is heading when leaving the panel: another selection, or another Trip.
+type Heading = Selection | { switchTo: string } | { goHome: true };
+
+// The page for the user's own Trips: one Trip at a time, with its Event panel, Notes and dialogs.
+export function Workspace({ joinedMessage }: { joinedMessage?: string }) {
+  const { t, language } = usePreferences();
+  const auth = useAuth();
+  const phone = useIsPhone();
+  // The session ended: the Trip stays on screen, read-only, until the user logs in again.
+  const expired = auth.status === "expired";
+  const {
+    trips,
+    setTrips,
+    tripsRef,
+    error,
+    meId,
+    setTripAreas,
+    handleCreateTrip,
+    handleSaveSettings,
+    handleExportTrip,
+    handleImportBackup,
+    handleDeleteTrip,
+  } = useTrips({ loggedIn: auth.status === "user", language, switchTrip });
+  // Logged in with nothing to add from a guest session: no Trip is open, the Trip list is.
+  const [chooser, setChooser] = useState(false);
+  // Edits kept across a login redirect, restored once the Trips are in.
+  const [pending, setPending] = useState(peekPendingEdits);
+  // The page shows one Trip at a time: the one in the URL or this browser, else the first.
+  const [wantedTripId, setWantedTripId] = useState(readWantedTripId);
+  const [tripListOpen, setTripListOpen] = useState(wantsTripList);
+  // Why a drag or resize could not be saved; kept apart from the load error.
+  const [saveError, setSaveError] = useState<string | undefined>();
+  const [selection, setSelection] = useState<Selection | undefined>();
+  const [toast, setToast] = useState<Toasted | undefined>(() => (joinedMessage ? { id: Date.now(), message: joinedMessage } : undefined));
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const dismissToast = useCallback(() => setToast(undefined), []);
+  const notes = useNotes({ setTrips, failing, setToast, setSaveError });
+  const { notesTripId, closeNotes } = notes;
+  // Changes when the user picks something else, so the panel starts fresh. It stays the same when
+  // a new Event is saved, so the panel keeps its fields and focus.
+  const [panelKey, setPanelKey] = useState(0);
+  // The same number, readable from a save that finishes later.
+  const panelKeyRef = useRef(0);
+
+  // What failed while the session was ending is no longer true once the user is logged in again.
+  useEffect(() => {
+    if (!expired) setSaveError(undefined);
+  }, [expired]);
+
+  // Back from the login page: Trips of the guest session were added to the account (say so and stay
+  // in the Trip), or there was nothing to add and the user lands on the Trip list.
+  const { arrival } = auth;
+  useEffect(() => {
+    if (!arrival) return;
+    // The "You joined" message is the news when both apply.
+    if (joinedMessage) return;
+    if (arrival.merged > 0) setToast({ id: Date.now(), message: t("auth.merged", { count: arrival.merged }) });
+    else if (!hasTripInAddress()) {
+      setChooser(true);
+      setTripListOpen(true);
+    }
+  }, [arrival]);
+
+  // The page was reloaded because another account logged in under unsaved edits.
+  useEffect(() => {
+    if (!peekNotice()) return;
+    clearNotice();
+    setToast({ id: Date.now(), message: t("auth.otherAccount") });
+  }, []);
+
+  // Put back the Event panel and what was typed in it when the page left for the login page.
+  useEffect(() => {
+    if (!pending || !trips) return;
+    setPending(undefined);
+    clearPendingEdits();
+    const trip = trips.find((tr) => tr.id === pending.tripId);
+    if (!trip) {
+      // Logged in as someone else: those edits belong to a Trip this account does not have.
+      setToast({ id: Date.now(), message: t("auth.otherAccount") });
+      return;
+    }
+    setWantedTripId(trip.id);
+    if (pending.newEvent) {
+      setSelection({ tripId: trip.id, draft: { ...pending.newEvent, kind: pending.fields.kind }, restored: pending.fields });
+    } else if (pending.eventId && allEvents(trip).some((e) => e.id === pending.eventId)) {
+      setSelection({ tripId: trip.id, eventId: pending.eventId, restored: pending.fields });
+    }
+  }, [pending, trips]);
+
+  // The Trip whose Share dialog is open.
+  const [shareTripId, setShareTripId] = useState<string | undefined>();
+  // The Trip whose settings are open, and the one asked about deleting (from its settings).
+  const [settingsTripId, setSettingsTripId] = useState<string | undefined>();
+  const [deleteTripId, setDeleteTripId] = useState<string | undefined>();
+
+  // AI generation (PRD §7), followed for the whole page.
+  const { generation, retryingGeneration, setRetryingGeneration } = useGeneratedTrips({ loggedIn: auth.status === "user", setTrips, setToast, switchTrip });
+
+  // Shows another Trip, after the usual question about unsaved changes in the Event panel.
+  function switchTrip(tripId: string) {
+    setTripListOpen(false);
+    if (tripId !== currentTrip?.id) select({ switchTo: tripId });
+  }
+
+  const { refreshLegs, dropStaleLegAnswers, handleCreateLeg, handleChangeLegMode, handleSetLegDuration, handleDeleteLeg } = useLegs(setTrips);
+
+  const { setTripTodos, handleAddTodo, handleToggleTodo, handleDeleteTodo } = useTodos({ setTrips, failing });
+
+  const { removal, confirmRemoval, answerRemoval } = useRemovalConfirmation(meId);
+
+  async function apply(next: Heading | undefined) {
+    if (next && "goHome" in next) {
+      // Leaving for the Landing page: open Notes save first, and a failed save keeps the user here.
+      if (!(await notes.closeOpenNotes())) return;
+      openLanding();
+      return;
+    }
+    if (next && "switchTo" in next) {
+      // Notes of the Trip being left close first, saving what is typed. A failed save keeps them
+      // open, and the Trip stays.
+      if (!(await notes.closeOpenNotes())) return;
+      setWantedTripId(next.switchTo);
+      setChooser(false);
+      setSelection(undefined);
+    } else {
+      setSelection(next);
+    }
+    panelKeyRef.current += 1;
+    setPanelKey(panelKeyRef.current);
+  }
+  const guard = useUnsavedGuard<Heading>(apply);
+  const { panelApi, select } = guard;
+
+  const {
+    confirmFromServer,
+    handleCreateEvent,
+    handleUpdateEvent,
+    handleTurnOnHours,
+    handleTurnOffHours,
+    handleChangeImage,
+    handleDeleteEvent,
+    handleMove,
+  } = useEventEditing({
+    tripsRef,
+    setTripAreas,
+    setTripTodos,
+    refreshLegs,
+    confirmRemoval,
+    setToast,
+    setSaveError,
+    panelKeyRef,
+    followEvent: (tripId, eventId) => setSelection({ tripId, eventId }),
+    closeEvent: (eventId) => {
+      if (selection && "eventId" in selection && selection.eventId === eventId) select(undefined, true);
+    },
+  });
+
+  // Logs in again after the session ended, in a popup so the Trip and the open Event panel stay as
+  // they are. Resolves true when the same account is logged in again and edits can be saved. If the
+  // browser blocks the popup, what is typed in the panel is kept in sessionStorage and the page goes
+  // to the login page; it is restored when the page comes back.
+  async function relogin(typed?: EventFields): Promise<boolean> {
+    const outcome = await auth.loginInPlace();
+    if (outcome === "same") return true;
+    if (outcome === "blocked") {
+      // An open Notes panel saves itself; when it cannot (the session has ended), a redirect would
+      // lose its text, so stay and say so.
+      if (!(await notes.closeOpenNotes())) {
+        setToast({ id: Date.now(), message: t("auth.notesUnsaved") });
+        return false;
+      }
+      const fields = typed ?? (panelApi.current?.isDirty() ? panelApi.current.fields() : undefined);
+      if (fields && selection) {
+        keepPendingEdits({
+          tripId: selection.tripId,
+          eventId: "eventId" in selection ? selection.eventId : undefined,
+          newEvent: "draft" in selection ? { dayId: selection.draft.dayId, startMinute: selection.draft.startMinute, durationMinutes: selection.draft.durationMinutes } : undefined,
+          fields,
+        });
+      }
+      await auth.login();
+    }
+    return false;
+  }
+
+  // The server's answer after a Day change; the Backlog comes along when the change moves Events.
+  function handleDaysChange(tripId: string, newDays: Day[], backlog?: Event[]) {
+    setTripAreas(tripId, (areas) => ({ ...areas, days: newDays, backlog: backlog ?? areas.backlog }));
+    void refreshLegs(tripId);
+    // A new Event set up on a Day that no longer exists cannot be saved.
+    const draftDay = selection && "draft" in selection ? selection.draft.dayId : undefined;
+    if (selection?.tripId === tripId && draftDay && !isHoldingArea(draftDay) && !newDays.some((d) => d.id === draftDay)) {
+      select(undefined, true);
+    }
+  }
+
+  // Runs a change, showing its failure as the page's save error and passing it on, so a form can keep
+  // what was typed (the Todo and Note handlers).
+  async function failing<T>(action: () => Promise<T>): Promise<T> {
+    setSaveError(undefined);
+    try {
+      return await action();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : t("generic.error"));
+      throw err;
+    }
+  }
+
+  // Ctrl+Alt+N opens or closes the Notes panel from anywhere. (Browsers keep Ctrl+Shift+N, and
+  // Alt+Shift switches the input language on Windows.)
+  function notesShortcut() {
+    if (notesTripId) return void closeNotes.current?.();
+    const target = currentTrip;
+    if (target) notes.toggleNotes(target.id);
+  }
+
+  const currentTrip = trips && !chooser ? chooseTrip(trips, wantedTripId) : undefined;
+  const currentTripId = currentTrip?.id;
+
+  // The keyboard works on the Trip shown (PRD §13).
+  useWorkspaceKeys({
+    expired,
+    trip: currentTrip,
+    selection,
+    select,
+    onNotesShortcut: notesShortcut,
+    onShowShortcuts: () => setSheetOpen(true),
+    handleMove,
+    handleDeleteEvent,
+  });
+
+  const { people, changedIds } = useLiveTrip({
+    tripId: currentTripId,
+    // An ended session is not told about changes until the user logs in again.
+    session: expired ? undefined : auth.status,
+    tripsRef,
+    setTrips,
+    dropStaleLegAnswers,
+    confirmFromServer,
+  });
+  const loaded = trips !== undefined;
+  useEffect(() => {
+    // Once the Trips are loaded, the URL and this browser follow the Trip shown.
+    if (loaded) rememberTripId(currentTripId);
+  }, [loaded, currentTripId]);
+
+  // The Trip shown, and its part of the selection.
+  const trip = currentTrip;
+  const mine = trip && selection?.tripId === trip.id ? selection : undefined;
+
+  const selectedTrip = selection && trips?.find((t) => t.id === selection.tripId);
+  const selectedEvent =
+    selectedTrip && selection && "eventId" in selection
+      ? allEvents(selectedTrip).find((e) => e.id === selection.eventId)
+      : undefined;
+
+  const account = <AccountMenu onOpenTripList={() => setTripListOpen(true)} onRelogin={() => void relogin()} />;
+  // Under the top bar: Auth0's error, the expired session, and (phone) the guest's way to log in.
+  const banners = (
+    <>
+      <LoginErrorStrip />
+      <ExpiredBanner onRelogin={() => void relogin()} />
+      {phone && <GuestBanner />}
+    </>
+  );
+
+  return (
+    <>
+    <main className={selectedTrip ? "has-panel" : undefined}>
+      {!trip && banners}
+      {trips?.length === 0 && <TitleForm label={t("app.tripTitle")} submitLabel={t("app.createTrip")} onSubmit={(title) => handleCreateTrip({ title, days: DEFAULT_TRIP_DAYS })} />}
+      {/* An expired session already has its banner. */}
+      {error && !expired && <p role="alert">{error}</p>}
+      {saveError && !expired && <p role="alert">{saveError}</p>}
+      {trip && (
+        <ChangedEventsContext.Provider value={changedIds}>
+        <TripIdContext.Provider value={trip.id}>
+        <TripCard
+          key={trip.id}
+          trip={trip}
+          account={account}
+          collaborators={<Collaborators people={people.filter((person) => person.id !== meId)} />}
+          banner={banners}
+          readOnly={expired}
+          onOpenSettings={() => setSettingsTripId(trip.id)}
+          onGoHome={() => select({ goHome: true })}
+          onOpenTripList={() => setTripListOpen(true)}
+          onShare={() => (auth.status === "guest" ? void auth.login() : setShareTripId(trip.id))}
+          onDaysChange={handleDaysChange}
+          selectedEventId={mine && "eventId" in mine ? mine.eventId : undefined}
+          draft={mine && "draft" in mine ? mine.draft : undefined}
+          onMove={(eventId, move) => handleMove(trip.id, eventId, move)}
+          onCreateLeg={(input) => handleCreateLeg(trip.id, input)}
+          onChangeLegMode={(leg, mode) => handleChangeLegMode(trip.id, leg, mode)}
+          onSetLegDuration={(leg, minutes) => handleSetLegDuration(trip.id, leg, minutes)}
+          onDeleteLeg={(leg) => handleDeleteLeg(trip.id, leg)}
+          onToast={setToast}
+          notesOpen={notesTripId === trip.id}
+          onToggleNotes={() => notes.toggleNotes(trip.id)}
+          onShowShortcuts={() => setSheetOpen(true)}
+          footer={<Sidebar onShowShortcuts={() => setSheetOpen(true)} />}
+          onAddTodo={(text, eventId) => handleAddTodo(trip.id, text, eventId)}
+          onToggleTodo={(todo) => handleToggleTodo(trip.id, todo)}
+          onDeleteTodo={(todo) => handleDeleteTodo(trip.id, todo)}
+          onSelectEvent={(eventId) => {
+            // Clicking the Event that is already open must not reset the panel.
+            if (!(mine && "eventId" in mine && mine.eventId === eventId)) select({ tripId: trip.id, eventId });
+          }}
+          onCreateAt={(dayId, startMinute) =>
+            select({
+              tripId: trip.id,
+              draft: { dayId, startMinute, durationMinutes: DEFAULT_DURATION_MINUTES },
+            })
+          }
+          onAddToBacklog={() =>
+            select({
+              tripId: trip.id,
+              draft: { dayId: "backlog", startMinute: DEFAULT_START_MINUTE, durationMinutes: DEFAULT_DURATION_MINUTES },
+            })
+          }
+        />
+        </TripIdContext.Provider>
+        </ChangedEventsContext.Provider>
+      )}
+      {trips?.length === 0 && <p>{t("app.noTrips")}</p>}
+      {chooser && trips && trips.length > 0 && (
+        <section className="choose-trip">
+          <MapIcon size={28} aria-hidden="true" />
+          <h2>{t("app.chooseTrip")}</h2>
+          <p>{t("app.chooseTripHint")}</p>
+          <button type="button" className="btn pri" onClick={() => setTripListOpen(true)}>
+            {t("tripList.title")}
+          </button>
+        </section>
+      )}
+      {!trip && (
+        <div className="standalone-switches">
+          {!phone && <Sidebar onShowShortcuts={() => setSheetOpen(true)} />}
+          {account}
+        </div>
+      )}
+      {selectedTrip && selection && (selectedEvent || "draft" in selection) && (
+        <TripIdContext.Provider value={selectedTrip.id}>
+        <EventPanel
+          key={panelKey}
+          days={selectedTrip.days}
+          event={selectedEvent}
+          newEvent={"draft" in selection ? selection.draft : undefined}
+          onCreate={(input, place) => handleCreateEvent(selectedTrip.id, input, place)}
+          onUpdate={(eventId, input) => handleUpdateEvent(selectedTrip.id, eventId, input)}
+          onDraftChange={(draft) =>
+            setSelection((s) => (s && "draft" in s ? { ...s, draft } : s))
+          }
+          apiRef={panelApi}
+          onClose={(force) => select(undefined, force)}
+          todos={selectedEvent ? selectedTrip.todos.filter((t) => t.eventId === selectedEvent.id) : []}
+          onAddTodo={(text, eventId) => handleAddTodo(selectedTrip.id, text, eventId)}
+          onToggleTodo={(todo) => handleToggleTodo(selectedTrip.id, todo)}
+          onDeleteTodo={(todo) => handleDeleteTodo(selectedTrip.id, todo)}
+          onDelete={(event) => handleDeleteEvent(selectedTrip.id, event)}
+          startDate={tripStartDate(selectedTrip)}
+          onOpenTripSettings={() => setSettingsTripId(selectedTrip.id)}
+          onTurnOnOpeningHours={(eventId) => handleTurnOnHours(selectedTrip.id, eventId)}
+          onRemoveOpeningHours={(eventId) => handleTurnOffHours(selectedTrip.id, eventId)}
+          onChangeImage={(eventId, change) => handleChangeImage(selectedTrip.id, eventId, change)}
+          quiet={"eventId" in selection && selection.quiet}
+          restored={selection.restored}
+          onLoginToSave={expired ? (typed) => relogin(typed) : undefined}
+        />
+        </TripIdContext.Provider>
+      )}
+      {notesTripId && trips?.some((t) => t.id === notesTripId) && (
+        <NotesPanel
+          // Another Trip's Notes start fresh.
+          key={notesTripId}
+          notes={trips.find((t) => t.id === notesTripId)!.notes}
+          onAdd={(body) => notes.handleAddNote(notesTripId, body)}
+          onUpdate={(noteId, input) => notes.handleUpdateNote(notesTripId, noteId, input)}
+          onDelete={(note) => notes.handleDeleteNote(notesTripId, note)}
+          tripId={notesTripId}
+          onClose={() => notes.setNotesTripId(undefined)}
+          closeRef={closeNotes}
+        />
+      )}
+      {settingsTripId && trips?.some((t) => t.id === settingsTripId) && (
+        <TripSettingsDialog
+          tripTitle={trips.find((t) => t.id === settingsTripId)!.title}
+          owner={trips.find((t) => t.id === settingsTripId)!.role === "owner"}
+          startDate={tripStartDate(trips.find((t) => t.id === settingsTripId)!)}
+          travelMode={trips.find((t) => t.id === settingsTripId)!.travelMode}
+          onSave={(changes) => handleSaveSettings(settingsTripId, changes)}
+          onDelete={() => setDeleteTripId(settingsTripId)}
+          onClose={() => setSettingsTripId(undefined)}
+        />
+      )}
+      {shareTripId && trips?.some((tr) => tr.id === shareTripId) && (
+        <ShareDialog
+          tripId={shareTripId}
+          tripTitle={trips.find((tr) => tr.id === shareTripId)!.title}
+          owner={trips.find((tr) => tr.id === shareTripId)!.role === "owner"}
+          onExport={() => handleExportTrip(shareTripId)}
+          ownerEmail={auth.email}
+          onClose={() => setShareTripId(undefined)}
+        />
+      )}
+      {deleteTripId && trips?.some((tr) => tr.id === deleteTripId) && (
+        <DeleteTripDialog
+          trip={trips.find((tr) => tr.id === deleteTripId)!}
+          onCancel={() => setDeleteTripId(undefined)}
+          onDelete={async () => {
+            await handleDeleteTrip(deleteTripId);
+            setDeleteTripId(undefined);
+            setSettingsTripId(undefined);
+          }}
+        />
+      )}
+      {tripListOpen && trips && (
+        <TripListDialog
+          readOnly={expired}
+          trips={trips}
+          currentId={currentTripId}
+          onSwitch={switchTrip}
+          onCreate={handleCreateTrip}
+          generation={auth.status === "user" ? generation : undefined}
+          onImport={handleImportBackup}
+          onImportLogin={auth.status === "guest" ? () => { setTripListOpen(false); void auth.login(); } : undefined}
+          onClose={() => setTripListOpen(false)}
+        />
+      )}
+      {retryingGeneration && auth.status === "user" && (
+        <NewTripDialog
+          generation={generation}
+          initialStep="ai"
+          onCancel={() => setRetryingGeneration(false)}
+          onCreate={async (input) => {
+            await handleCreateTrip(input);
+            setRetryingGeneration(false);
+          }}
+        />
+      )}
+      {sheetOpen && <ShortcutSheet onClose={() => setSheetOpen(false)} />}
+      {guard.asking && (
+        <UnsavedDialog busy={guard.busy} onSave={() => void guard.answer(true)} onDiscard={() => void guard.answer(false)} onKeep={guard.keepEditing} />
+      )}
+      {removal && <RemovalDialog removal={removal} onAnswer={answerRemoval} />}
+      {toast && <Toast key={toast.id} message={toast.message} actionLabel={toast.undo ? (toast.actionLabel ?? t("generic.undo")) : undefined} onAction={toast.undo} onDismiss={dismissToast} />}
+    </main>
+    </>
+  );
+}

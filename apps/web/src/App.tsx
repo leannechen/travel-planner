@@ -4,21 +4,10 @@ import {
   DEFAULT_DURATION_MINUTES,
   DEFAULT_START_MINUTE,
   isHoldingArea,
-  keepAdjacentLegs,
-  type Areas,
 } from "@travel-planner/shared";
-import type { CreateTripInput, Day, Event, EventFields, Generation, Trip } from "@travel-planner/shared";
+import type { Day, Event, EventFields } from "@travel-planner/shared";
 import { Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  createTrip,
-  getMe,
-  listTrips,
-  updateTrip,
-  deleteTrip,
-  exportBackup,
-  importBackup,
-} from "./api/api";
 import { AccountMenu, ExpiredBanner, GuestBanner, LoginErrorStrip } from "./auth/AccountMenu";
 import { useAuth } from "./auth/AuthProvider";
 import { Collaborators } from "./sharing/Collaborators";
@@ -37,7 +26,7 @@ import { EventPanel } from "./events/EventPanel";
 import { RemovalDialog, useRemovalConfirmation } from "./events/removalConfirmation";
 import type { Selection } from "./events/selection";
 import { useEventEditing } from "./events/useEventEditing";
-import { TripSettingsDialog, type SettingsChanges } from "./trips/TripSettingsDialog";
+import { TripSettingsDialog } from "./trips/TripSettingsDialog";
 import { tripStartDate } from "./trips/tripDates";
 import { useUnsavedGuard } from "./events/unsavedGuard";
 import { UnsavedDialog } from "./events/UnsavedDialog";
@@ -53,9 +42,9 @@ import { chooseTrip, hasTripInAddress, isLandingLocation, openLanding, openTrip,
 import { NewTripDialog } from "./trips/NewTripDialog";
 import { TripListDialog } from "./trips/TripListDialog";
 import { DeleteTripDialog } from "./trips/DeleteTripDialog";
-import { backupFileName, saveTextFile } from "./trips/backupFile";
-import { useTripGeneration } from "./generation/tripGeneration";
+import { useGeneratedTrips } from "./generation/useGeneratedTrips";
 import { TripCard, type Toasted } from "./trips/TripCard";
+import { useTrips } from "./trips/useTrips";
 import { useWorkspaceKeys } from "./trips/useWorkspaceKeys";
 
 // Where the user is heading when leaving the panel: another selection, or another Trip.
@@ -143,19 +132,29 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   const phone = useIsPhone();
   // The session ended: the Trip stays on screen, read-only, until the user logs in again.
   const expired = auth.status === "expired";
+  const {
+    trips,
+    setTrips,
+    tripsRef,
+    error,
+    meId,
+    setTripAreas,
+    handleCreateTrip,
+    handleSaveSettings,
+    handleExportTrip,
+    handleImportBackup,
+    handleDeleteTrip,
+  } = useTrips({ loggedIn: auth.status === "user", language, switchTrip });
   // Logged in with nothing to add from a guest session: no Trip is open, the Trip list is.
   const [chooser, setChooser] = useState(false);
   // Edits kept across a login redirect, restored once the Trips are in.
   const [pending, setPending] = useState(peekPendingEdits);
-  const [trips, setTrips] = useState<Trip[] | undefined>();
   // The page shows one Trip at a time: the one in the URL or this browser, else the first.
   const [wantedTripId, setWantedTripId] = useState(readWantedTripId);
   const [tripListOpen, setTripListOpen] = useState(wantsTripList);
-  const [error, setError] = useState<string | undefined>();
   // Why a drag or resize could not be saved; kept apart from the load error.
   const [saveError, setSaveError] = useState<string | undefined>();
   const [selection, setSelection] = useState<Selection | undefined>();
-  const [meId, setMeId] = useState<string | undefined>();
   const [toast, setToast] = useState<Toasted | undefined>(() => (joinedMessage ? { id: Date.now(), message: joinedMessage } : undefined));
   const [sheetOpen, setSheetOpen] = useState(false);
   const dismissToast = useCallback(() => setToast(undefined), []);
@@ -166,23 +165,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   const [panelKey, setPanelKey] = useState(0);
   // The same number, readable from a save that finishes later.
   const panelKeyRef = useRef(0);
-  // The latest Trips, for saves that finish later.
-  const tripsRef = useRef(trips);
-  tripsRef.current = trips;
-
-  useEffect(() => {
-    listTrips().then(setTrips, (e: Error) => setError(e.message));
-    getMe().then((me) => setMeId(me.id), () => undefined);
-  }, []);
-
-  // A login that finishes after the first load failed (the session had ended while away) loads them.
-  const loggedIn = auth.status === "user";
-  useEffect(() => {
-    if (!loggedIn || tripsRef.current !== undefined) return;
-    setError(undefined);
-    listTrips().then(setTrips, (e: Error) => setError(e.message));
-    getMe().then((me) => setMeId(me.id), () => undefined);
-  }, [loggedIn]);
 
   // What failed while the session was ending is no longer true once the user is logged in again.
   useEffect(() => {
@@ -235,73 +217,13 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   const [settingsTripId, setSettingsTripId] = useState<string | undefined>();
   const [deleteTripId, setDeleteTripId] = useState<string | undefined>();
 
-  async function handleSaveSettings(tripId: string, changes: SettingsChanges) {
-    const saved = await updateTrip(tripId, changes);
-    setTrips((current) => current?.map((trip) => (trip.id === tripId ? { ...trip, title: saved.title, startDate: saved.startDate, travelMode: saved.travelMode } : trip)));
-  }
-
-  // Saves the Trip's full backup as a file (PRD §9).
-  async function handleExportTrip(tripId: string) {
-    const text = await exportBackup(tripId);
-    saveTextFile(backupFileName(trips?.find((trip) => trip.id === tripId)?.title ?? ""), text);
-  }
-
-  // A new Trip from a backup file; it opens like a Trip just made.
-  async function handleImportBackup(file: File) {
-    const trip = await importBackup(await file.text(), language);
-    setTrips((current) => [trip, ...(current ?? [])]);
-    switchTrip(trip.id);
-  }
-
-  // The next Trip to show is the first one left; the page's own choice takes care of it.
-  async function handleDeleteTrip(tripId: string) {
-    await deleteTrip(tripId);
-    setTrips((current) => current?.filter((trip) => trip.id !== tripId));
-  }
-
-  // AI generation (PRD §7), followed for the whole page. When it is done, the new Trip opens if the
-  // Generate dialog is still open; otherwise a toast says it is ready.
-  const generation = useTripGeneration(auth.status === "user", (finished, watching) => void handleGenerated(finished, watching));
-  // Generate with AI opened from the failure toast's "Try again".
-  const [retryingGeneration, setRetryingGeneration] = useState(false);
-  async function handleGenerated(finished: Generation, watching: boolean) {
-    if (!finished.tripId) {
-      // The dialog shows why itself; otherwise the toast offers to try again with the same prompt.
-      if (!watching) setToast({ id: Date.now(), message: t("ai.failedToast"), actionLabel: t("ai.tryAgain"), undo: () => setRetryingGeneration(true) });
-      return;
-    }
-    const trip = (await listTrips().catch(() => [])).find((tr) => tr.id === finished.tripId);
-    if (!trip) {
-      setToast({ id: Date.now(), message: t("ai.readyReload") });
-      return;
-    }
-    setTrips((current) => [trip, ...(current ?? []).filter((tr) => tr.id !== trip.id)]);
-    if (watching) switchTrip(trip.id);
-    else setToast({ id: Date.now(), message: t("ai.ready", { title: trip.title }), actionLabel: t("ai.open"), undo: () => switchTrip(trip.id) });
-  }
-
-  async function handleCreateTrip(input: CreateTripInput) {
-    const trip = await createTrip(input);
-    setTrips((current) => [trip, ...(current ?? [])]);
-    switchTrip(trip.id);
-  }
+  // AI generation (PRD §7), followed for the whole page.
+  const { generation, retryingGeneration, setRetryingGeneration } = useGeneratedTrips({ loggedIn: auth.status === "user", setTrips, setToast, switchTrip });
 
   // Shows another Trip, after the usual question about unsaved changes in the Event panel.
   function switchTrip(tripId: string) {
     setTripListOpen(false);
     if (tripId !== currentTrip?.id) select({ switchTo: tripId });
-  }
-
-  // Legs between Events that stop being adjacent go at once; the server decides for good and
-  // `refreshLegs` brings its answer (including recalculated durations) afterwards.
-  function setTripAreas(tripId: string, change: (areas: Areas) => Areas) {
-    setTrips((current) =>
-      current?.map((trip) => {
-        if (trip.id !== tripId) return trip;
-        const changed = { ...trip, ...change(trip) };
-        return { ...changed, legs: keepAdjacentLegs(changed.days, changed.legs) };
-      }),
-    );
   }
 
   const { refreshLegs, dropStaleLegAnswers, handleCreateLeg, handleChangeLegMode, handleSetLegDuration, handleDeleteLeg } = useLegs(setTrips);

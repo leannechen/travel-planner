@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { PanelApi } from "./EventPanel";
+import type { PanelApi } from "./panelApi";
 
 // Leaving the Event panel (for another Event, a new one, or closing it) asks first when the panel
 // has unsaved changes. `apply` does the leaving. `force` skips the question, for changes the user

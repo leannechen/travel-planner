@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import type { Event } from "@travel-planner/shared";
 import { createRef, type MutableRefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EventPanel, type PanelApi } from "./EventPanel";
+import { EventPanel } from "./EventPanel";
+import type { PanelApi } from "./panelApi";
 import { UnsavedDialog } from "./UnsavedDialog";
 import { makeDay, makeEvent, renderApp, setPhone } from "../test/test-helpers";
 

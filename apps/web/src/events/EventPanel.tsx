@@ -24,6 +24,7 @@ import {
 import { EventImageSection, type PendingImage } from "./EventImageSection";
 import { OpeningHoursSection } from "./OpeningHoursSection";
 import { eventConflicts, useOpeningHours } from "./openingHours";
+import type { PanelApi } from "./panelApi";
 import { PlaceField } from "./PlaceField";
 import { TodoList } from "../todos/TodoList";
 import { transportKey } from "./kinds";
@@ -98,16 +99,6 @@ const placeOf = (event: { dayId: string | null; holding?: Event["holding"] }) =>
 
 const hasContact = (event: { phone: string | null; email: string | null; website: string | null }) =>
   Boolean(event.phone || event.email || event.website);
-
-// What the page may ask of an open panel.
-export type PanelApi = {
-  // Whether the typed fields differ from what is saved (a new Event counts once something is typed).
-  isDirty: () => boolean;
-  // Saves them; false when the save failed or the fields are not valid.
-  save: () => Promise<boolean>;
-  // What is typed now, to keep it across a login redirect.
-  fields: () => EventFields;
-};
 
 type Props = {
   days: Day[];

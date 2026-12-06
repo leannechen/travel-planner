@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { PanelApi } from "./EventPanel";
+import type { PanelApi } from "./panelApi";
 import { useUnsavedGuard } from "./unsavedGuard";
 
 const fields = () => ({}) as ReturnType<PanelApi["fields"]>;

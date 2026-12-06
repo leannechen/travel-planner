@@ -6,7 +6,8 @@ import { createRef, type MutableRefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlacePhoto } from "../api/api";
 import { TripIdContext } from "./eventImage";
-import { EventPanel, type PanelApi } from "./EventPanel";
+import { EventPanel } from "./EventPanel";
+import type { PanelApi } from "./panelApi";
 import { makeDay, makeEvent, renderApp, setPhone } from "../test/test-helpers";
 
 vi.mock("../api/api", () => ({

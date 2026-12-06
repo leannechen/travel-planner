@@ -1,5 +1,5 @@
 import { isHoldingArea, moveEvent, pxToMinutes, type Day, type Event, type HoldingArea } from "@travel-planner/shared";
-import { PX_PER_HOUR, type Range } from "./DayTimeline";
+import { PX_PER_HOUR, type Range } from "./timeScale";
 
 // What a dragged card shows while it is dragged: where it would land if dropped now.
 export type DropPreview = {

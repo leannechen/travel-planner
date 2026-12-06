@@ -19,6 +19,7 @@ import {
 } from "@travel-planner/shared";
 import type { DropPreview } from "./dropPreview";
 import { eventArea } from "./eventArea";
+import { PX_PER_HOUR, SNAP_PX, toPx, type Range } from "./timeScale";
 import { EventThumb } from "../events/eventImage";
 import { KindIcon } from "../events/kinds";
 import { formatDuration, MODE_ICONS, modeKey } from "../legs/legFormat";
@@ -31,19 +32,14 @@ import { ChangedEventsContext } from "../live/liveContext";
 import { usePlaces } from "../events/placeCache";
 import { useContext, useEffect, useMemo, useState, type MouseEvent, type PointerEvent } from "react";
 
-export const PX_PER_HOUR = 64;
 // The shortest card (in pixels) that shows its Event's picture.
 const THUMB_MIN_HEIGHT = 88;
-export const SNAP_PX = (PX_PER_HOUR * SNAP_MINUTES) / 60;
 
-export type Range = { startMinute: number; endMinute: number };
 export type EventTimes = { startMinute: number; durationMinutes: number };
 
 // The real end, even when it is past midnight and the card is cut off there.
 const formatEnd = (end: number) =>
   end >= MINUTES_PER_DAY ? `${formatMinute(end - MINUTES_PER_DAY)} +1` : formatMinute(end);
-
-const toPx = (minutes: number) => (minutes / 60) * PX_PER_HOUR;
 
 function hourStarts(range: Range) {
   const hours: number[] = [];

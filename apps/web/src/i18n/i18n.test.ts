@@ -3,6 +3,8 @@ import { detectLanguage, translate } from "./i18n";
 import { SHORTCUTS } from "@travel-planner/shared";
 import { en, zh } from "./messages";
 
+const parts = import.meta.glob<{ en: Record<string, string> }>("./messages/*.ts", { eager: true });
+
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("messages", () => {
@@ -11,6 +13,10 @@ describe("messages", () => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) {
       expect(placeholders(zh[key]), key).toEqual(placeholders(en[key]));
     }
+  });
+  it("keeps every key in one part only, so merging the parts loses none", () => {
+    const counted = Object.values(parts).reduce((n, part) => n + Object.keys(part.en).length, 0);
+    expect(counted).toBe(Object.keys(en).length);
   });
   it("describes every shortcut", () => {
     for (const { id } of SHORTCUTS) expect(`shortcut.${id}` in en, id).toBe(true);

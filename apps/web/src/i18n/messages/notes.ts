@@ -1,0 +1,43 @@
+// The texts of Notes. Merged into one table in ../messages.ts.
+
+export const en = {
+  "notes.title": "Notes",
+  "notes.panel": "Notes",
+  "notes.new": "New Note",
+  "notes.all": "All Notes",
+  "notes.back": "Back to all Notes",
+  "notes.close": "Close Notes",
+  "notes.note": "Note",
+  "notes.placeholder": "Write a Note… Markdown works.\nNotes save automatically.",
+  "notes.saved": "✓ Saved",
+  "notes.empty": "No Notes yet. Use + to write the first one.",
+  "notes.emptyTitle": "Empty note",
+  "notes.pin": "Pin",
+  "notes.unpin": "Unpin",
+  "notes.pinNote": "Pin Note",
+  "notes.unpinNote": "Unpin Note",
+  "notes.delete": "Delete",
+  "notes.deleteNote": "Delete Note",
+  "notes.deleted": "Note “{title}” deleted",
+} as const;
+
+export const zh: Record<keyof typeof en, string> = {
+  "notes.title": "筆記",
+  "notes.panel": "筆記",
+  "notes.new": "新筆記",
+  "notes.all": "所有筆記",
+  "notes.back": "回到所有筆記",
+  "notes.close": "關閉筆記",
+  "notes.note": "筆記",
+  "notes.placeholder": "寫下筆記… 可以用 Markdown。\n筆記會自動儲存。",
+  "notes.saved": "✓ 已儲存",
+  "notes.empty": "還沒有筆記。按 + 寫下第一則。",
+  "notes.emptyTitle": "空白筆記",
+  "notes.pin": "釘選",
+  "notes.unpin": "取消釘選",
+  "notes.pinNote": "釘選筆記",
+  "notes.unpinNote": "取消釘選筆記",
+  "notes.delete": "刪除",
+  "notes.deleteNote": "刪除筆記",
+  "notes.deleted": "已刪除筆記「{title}」",
+};

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { configureApi } from "./apiAuth";
+import { configureApi, SessionEndedError } from "./apiAuth";
 import { listTrips } from "./api";
-import { SessionEndedError } from "../auth/authClient";
 
 const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 

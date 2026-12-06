@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { configureApi, mergeGuest } from "../api/apiAuth";
-import { loggedOutUrl, PopupBlockedError, PopupClosedError, SessionEndedError, type AuthClient, type LoginOptions } from "./authClient";
+import { configureApi, mergeGuest, SessionEndedError } from "../api/apiAuth";
+import { loggedOutUrl, PopupBlockedError, PopupClosedError, type AuthClient, type LoginOptions } from "./authClient";
 import { forgetGuestId, guestId, peekGuestId } from "./guest";
 import { keepNotice } from "../events/pendingEdits";
 import { usePreferences } from "../i18n/preferences";

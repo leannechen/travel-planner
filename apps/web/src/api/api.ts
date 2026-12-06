@@ -41,8 +41,7 @@ import {
   type UpdateTodoInput,
 } from "@travel-planner/shared";
 import { z } from "zod";
-import { authHooks } from "./apiAuth";
-import { SessionEndedError } from "../auth/authClient";
+import { authHooks, SessionEndedError } from "./apiAuth";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 

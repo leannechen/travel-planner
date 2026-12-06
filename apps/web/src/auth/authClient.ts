@@ -23,14 +23,6 @@ export type StartResult = {
   error: boolean;
 };
 
-// The session ended: the refresh token is gone or was refused, or the API refused the access token.
-export class SessionEndedError extends Error {
-  constructor() {
-    super("Your session expired. Log in to keep editing.");
-    this.name = "SessionEndedError";
-  }
-}
-
 // The browser did not open the login popup.
 export class PopupBlockedError extends Error {
   constructor() {

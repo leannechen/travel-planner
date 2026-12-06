@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { authHooks, mergeGuest } from "../api/apiAuth";
+import { authHooks, mergeGuest, SessionEndedError } from "../api/apiAuth";
 import { AuthProvider, useAuth } from "./AuthProvider";
-import { SessionEndedError, type AuthClient, type StartResult } from "./authClient";
+import type { AuthClient, StartResult } from "./authClient";
 import { forgetGuestId, guestId, peekGuestId } from "./guest";
 import { PreferencesProvider } from "../i18n/preferences";
 

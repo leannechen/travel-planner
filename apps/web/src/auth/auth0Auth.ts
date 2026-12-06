@@ -8,7 +8,8 @@ import {
   type GetTokenSilentlyOptions,
   type User,
 } from "@auth0/auth0-spa-js";
-import { once, PopupBlockedError, PopupClosedError, SessionEndedError, uiLocale, type AuthClient, type AuthUser, type LoginOptions } from "./authClient";
+import { SessionEndedError } from "../api/apiAuth";
+import { once, PopupBlockedError, PopupClosedError, uiLocale, type AuthClient, type AuthUser, type LoginOptions } from "./authClient";
 
 export type Auth0Settings = { domain: string; clientId: string; audience: string };
 

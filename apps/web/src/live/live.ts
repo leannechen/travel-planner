@@ -1,7 +1,6 @@
 import { liveMessageSchema, type LiveHello, type LivePerson } from "@travel-planner/shared";
-import { authHooks } from "../api/apiAuth";
+import { authHooks, SessionEndedError } from "../api/apiAuth";
 import { clientId } from "../api/api";
-import { SessionEndedError } from "../auth/authClient";
 
 export type LiveHandlers = {
   // The connection is up (also after a reconnect): the Trip may have changed meanwhile.

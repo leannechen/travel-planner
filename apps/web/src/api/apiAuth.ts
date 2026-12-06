@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+// The session ended: the refresh token is gone or was refused, or the API refused the access token.
+export class SessionEndedError extends Error {
+  constructor() {
+    super("Your session expired. Log in to keep editing.");
+    this.name = "SessionEndedError";
+  }
+}
+
 // How requests say who is asking (the access token, or the guest id), and what to do when the API
 // says the session has ended. Set once by the AuthProvider.
 type AuthHooks = {

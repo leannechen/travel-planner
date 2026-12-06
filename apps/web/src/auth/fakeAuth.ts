@@ -1,4 +1,5 @@
-import { once, SessionEndedError, PopupBlockedError, type AuthClient, type AuthUser } from "./authClient";
+import { SessionEndedError } from "../api/apiAuth";
+import { once, PopupBlockedError, type AuthClient, type AuthUser } from "./authClient";
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 

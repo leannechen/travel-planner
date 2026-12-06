@@ -9,19 +9,16 @@ import {
   isHoldingArea,
   moveEvent,
   keepAdjacentLegs,
-  needsTodoConfirmation,
   neighbour,
   noteTitle,
   removeEvent,
   SNAP_MINUTES,
-  summarizeTodoDeletion,
   upsertEvent,
   type Direction,
   type Areas,
   type DeletedEvent,
   type Note,
   type Todo,
-  type TodoDeletionSummary,
 } from "@travel-planner/shared";
 import type { CreateEventInput, CreateTripInput, CreateLegInput, Day, Event, EventFields, Generation, Leg, LivePerson, TravelMode, Trip, UpdateEventInput } from "@travel-planner/shared";
 import { Map as MapIcon } from "lucide-react";
@@ -65,13 +62,13 @@ import { TripIdContext } from "./events/eventImage";
 import { openLive } from "./live/live";
 import { SharedTripPage, sharedTokenOf } from "./sharing/SharedTripPage";
 import { LOGGED_OUT_PARAM } from "./auth/authClient";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { InvitePage } from "./sharing/InvitePage";
 import { Landing } from "./landing/Landing";
 import { ShareDialog } from "./sharing/ShareDialog";
 import { clearNotice, clearPendingEdits, keepPendingEdits, peekNotice, peekPendingEdits } from "./events/pendingEdits";
 import { useIsPhone } from "./ui/phone";
 import { EventPanel } from "./events/EventPanel";
+import { RemovalDialog, useRemovalConfirmation } from "./events/removalConfirmation";
 import { rememberOpeningHours } from "./events/openingHours";
 import { TripSettingsDialog, type SettingsChanges } from "./trips/TripSettingsDialog";
 import { tripStartDate } from "./trips/tripDates";
@@ -103,34 +100,6 @@ type Selection = { tripId: string; eventId: string; quiet?: boolean; restored?: 
 
 // Where the user is heading when leaving the panel: another selection, or another Trip.
 type Heading = Selection | { switchTo: string } | { goHome: true };
-
-// "Do not remind me again" for the Todo-deletion dialogs. Kept in this browser until accounts exist
-// (step 18); there is no setting to turn it back on in v1 (PRD §5).
-const SKIP_REMINDER_KEY = "travel-planner.skip-todo-reminder";
-
-function readSkipReminder() {
-  try {
-    return localStorage.getItem(SKIP_REMINDER_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function saveSkipReminder() {
-  try {
-    localStorage.setItem(SKIP_REMINDER_KEY, "1");
-  } catch {
-    // Without storage the dialog simply comes back next time.
-  }
-}
-
-// An Event about to be archived or deleted, waiting for the user's answer.
-type Removal = {
-  action: "archive" | "delete";
-  title: string;
-  summary: TodoDeletionSummary;
-  resolve: (confirmed: boolean) => void;
-};
 
 const INVITE_PARAM = "invite";
 // How long an Event changed by someone else stays lit.
@@ -229,7 +198,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   const [saveError, setSaveError] = useState<string | undefined>();
   const [selection, setSelection] = useState<Selection | undefined>();
   const [meId, setMeId] = useState<string | undefined>();
-  const [removal, setRemoval] = useState<Removal | undefined>();
   const [toast, setToast] = useState<Toasted | undefined>(() => (joinedMessage ? { id: Date.now(), message: joinedMessage } : undefined));
   const [sheetOpen, setSheetOpen] = useState(false);
   // The Trip whose Notes panel is open. The shortcut opens it for the Trip being worked on.
@@ -445,22 +413,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     setTrips((current) => current?.map((trip) => (trip.id === tripId ? { ...trip, todos: change(trip.todos) } : trip)));
   }
 
-  // Asks before archiving or deleting an Event that has Todos, which go with it (PRD §5). Answers
-  // true at once when there is nothing to ask. The answer "do not remind me again" is remembered.
-  function confirmRemoval(trip: Trip, event: Event, action: Removal["action"]): Promise<boolean> {
-    const counted = summarizeTodoDeletion(trip.todos, event.id, meId ?? "");
-    // Until we know who the user is, no Todo can be called someone else's.
-    const summary = meId ? counted : { ...counted, byOthers: 0 };
-    if (!needsTodoConfirmation(summary, readSkipReminder())) return Promise.resolve(true);
-    return new Promise((resolve) => setRemoval({ action, title: event.title, summary, resolve }));
-  }
-
-  function answerRemoval(confirmed: boolean, skipReminder = false) {
-    if (!removal) return;
-    if (confirmed && skipReminder) saveSkipReminder();
-    removal.resolve(confirmed);
-    setRemoval(undefined);
-  }
+  const { removal, confirmRemoval, answerRemoval } = useRemovalConfirmation(meId);
 
   const showArchived = () => setToast({ id: Date.now(), message: t("event.archived") });
 
@@ -1218,33 +1171,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
       {guard.asking && (
         <UnsavedDialog busy={guard.busy} onSave={() => void guard.answer(true)} onDiscard={() => void guard.answer(false)} onKeep={guard.keepEditing} />
       )}
-      {removal && (
-        <ConfirmDialog
-          title={t(removal.action === "archive" ? "removal.archiveTitle" : "removal.deleteTitle", { title: removal.title })}
-          confirmLabel={t(removal.action === "archive" ? "removal.archiveConfirm" : "removal.deleteConfirm")}
-          tone={removal.action === "archive" ? "primary" : "danger"}
-          reminderOption
-          onConfirm={(skip) => answerRemoval(true, skip)}
-          onCancel={() => answerRemoval(false)}
-        >
-          <p>
-            <strong>{t("count.todo", { count: removal.summary.count })}</strong>
-            {removal.summary.byOthers > 0
-              ? t("removal.restOthers", { others: removal.summary.byOthers })
-              : t("removal.rest")}
-          </p>
-          <ul>
-            {removal.action === "archive" ? (
-              <>
-                <li>{t("removal.archiveNote1")}</li>
-                <li>{t("removal.archiveNote2")}</li>
-              </>
-            ) : (
-              <li>{t("removal.deleteNote")}</li>
-            )}
-          </ul>
-        </ConfirmDialog>
-      )}
+      {removal && <RemovalDialog removal={removal} onAnswer={answerRemoval} />}
       {toast && <Toast key={toast.id} message={toast.message} actionLabel={toast.undo ? (toast.actionLabel ?? t("generic.undo")) : undefined} onAction={toast.undo} onDismiss={dismissToast} />}
     </main>
     </>

@@ -5,38 +5,25 @@ import {
   axisRange,
   DEFAULT_DURATION_MINUTES,
   DEFAULT_START_MINUTE,
-  dropEventTodos,
   isHoldingArea,
   moveEvent,
   keepAdjacentLegs,
   neighbour,
-  removeEvent,
   SNAP_MINUTES,
-  upsertEvent,
   type Direction,
   type Areas,
-  type DeletedEvent,
 } from "@travel-planner/shared";
-import type { CreateEventInput, CreateTripInput, Day, Event, EventFields, Generation, LivePerson, Trip, UpdateEventInput } from "@travel-planner/shared";
+import type { CreateTripInput, Day, Event, EventFields, Generation, LivePerson, Trip } from "@travel-planner/shared";
 import { Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  addEvent,
-  addHeldEvent,
   createTrip,
-  deleteEvent,
   getMe,
   listTrips,
-  restoreEvent,
-  removeEventImage,
-  uploadEventImage,
-  turnOffOpeningHours,
   updateTrip,
   deleteTrip,
   exportBackup,
   importBackup,
-  turnOnOpeningHours,
-  updateEvent,
   writeActivity,
 } from "./api/api";
 import { AccountMenu, ExpiredBanner, GuestBanner, LoginErrorStrip } from "./auth/AccountMenu";
@@ -55,7 +42,7 @@ import { useIsPhone } from "./ui/phone";
 import { useLegs } from "./legs/useLegs";
 import { EventPanel } from "./events/EventPanel";
 import { RemovalDialog, useRemovalConfirmation } from "./events/removalConfirmation";
-import { rememberOpeningHours } from "./events/openingHours";
+import { useEventEditing } from "./events/useEventEditing";
 import { TripSettingsDialog, type SettingsChanges } from "./trips/TripSettingsDialog";
 import { tripStartDate } from "./trips/tripDates";
 import { useUnsavedGuard } from "./events/unsavedGuard";
@@ -74,14 +61,12 @@ import { TripListDialog } from "./trips/TripListDialog";
 import { DeleteTripDialog } from "./trips/DeleteTripDialog";
 import { backupFileName, saveTextFile } from "./trips/backupFile";
 import { useTripGeneration } from "./generation/tripGeneration";
-import { TripCard, type EventMove, type Toasted } from "./trips/TripCard";
+import { TripCard, type Toasted } from "./trips/TripCard";
 
 // `dayId` is a Day id, or "backlog" or "archive" for an Event outside any Day.
 type Draft = { dayId: string; startMinute: number; durationMinutes: number; kind?: Event["kind"] };
 
 // What the Event panel shows: an existing Event, or a new Event that is not saved yet.
-const emptyAreas: Areas = { days: [], backlog: [], archive: [] };
-
 // `quiet`: chosen with the keyboard, so the panel must not take the focus.
 // `restored`: the typed fields kept across a login redirect, for the panel to start with.
 type Selection = { tripId: string; eventId: string; quiet?: boolean; restored?: EventFields } | { tripId: string; draft: Draft; restored?: EventFields };
@@ -199,11 +184,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   // The latest Trips, for saves that finish later.
   const tripsRef = useRef(trips);
   tripsRef.current = trips;
-  // Saves of one Event can overlap (a drag while the panel is saving). Each save gets a number;
-  // only the latest one for an Event may change the screen, so an older answer arriving late
-  // cannot undo a newer one. `confirmed` is what the server last said about an Event.
-  const saveCounts = useRef(new Map<string, number>());
-  const confirmed = useRef(new Map<string, Event>());
 
   useEffect(() => {
     listTrips().then(setTrips, (e: Error) => setError(e.message));
@@ -345,8 +325,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
 
   const { removal, confirmRemoval, answerRemoval } = useRemovalConfirmation(meId);
 
-  const showArchived = () => setToast({ id: Date.now(), message: t("event.archived") });
-
   async function apply(next: Heading | undefined) {
     if (next && "goHome" in next) {
       // Leaving for the Landing page: open Notes save first, and a failed save keeps the user here.
@@ -369,6 +347,30 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
   }
   const guard = useUnsavedGuard<Heading>(apply);
   const { panelApi, select } = guard;
+
+  const {
+    confirmFromServer,
+    handleCreateEvent,
+    handleUpdateEvent,
+    handleTurnOnHours,
+    handleTurnOffHours,
+    handleChangeImage,
+    handleDeleteEvent,
+    handleMove,
+  } = useEventEditing({
+    tripsRef,
+    setTripAreas,
+    setTripTodos,
+    refreshLegs,
+    confirmRemoval,
+    setToast,
+    setSaveError,
+    panelKeyRef,
+    followEvent: (tripId, eventId) => setSelection({ tripId, eventId }),
+    closeEvent: (eventId) => {
+      if (selection && "eventId" in selection && selection.eventId === eventId) select(undefined, true);
+    },
+  });
 
   // Logs in again after the session ended, in a popup so the Trip and the open Event panel stay as
   // they are. Resolves true when the same account is logged in again and edits can be saved. If the
@@ -406,157 +408,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     const draftDay = selection && "draft" in selection ? selection.draft.dayId : undefined;
     if (selection?.tripId === tripId && draftDay && !isHoldingArea(draftDay) && !newDays.some((d) => d.id === draftDay)) {
       select(undefined, true);
-    }
-  }
-
-  async function handleCreateEvent(tripId: string, input: CreateEventInput, place: string) {
-    const panel = panelKeyRef.current;
-    const event = isHoldingArea(place) ? await addHeldEvent(tripId, place, input) : await addEvent(tripId, place, input);
-    setTripAreas(tripId, (areas) => upsertEvent(areas, event));
-    void refreshLegs(tripId);
-    // Follow the new Event only if the user is still on the panel that created it.
-    if (panelKeyRef.current === panel) setSelection({ tripId, eventId: event.id });
-    return event;
-  }
-
-  function beginSave(eventId: string) {
-    const n = (saveCounts.current.get(eventId) ?? 0) + 1;
-    saveCounts.current.set(eventId, n);
-    return n;
-  }
-
-  const isLatestSave = (eventId: string, n: number) => saveCounts.current.get(eventId) === n;
-
-  // Puts a saved Event on screen, unless a newer save for it has started since.
-  function applySaved(tripId: string, event: Event, n: number) {
-    // Archiving deleted the Event's Todos on the server, whichever save is the latest.
-    if (event.holding === "archive") setTripTodos(tripId, (todos) => dropEventTodos(todos, event.id));
-    if (!isLatestSave(event.id, n)) return;
-    confirmed.current.set(event.id, event);
-    setTripAreas(tripId, (areas) => upsertEvent(areas, event));
-  }
-
-  // A Leg whose duration was entered by hand is not calculated again when only an Event's time changes
-  // (ADR 0009), so the user is told to check it: once per save, when the Event keeps its Day and still
-  // has such a Leg before or after it.
-  function remindManualLegs(tripId: string, before: Event | undefined, after: Event) {
-    if (!before || !after.dayId || before.dayId !== after.dayId) return;
-    if (before.startMinute === after.startMinute && before.durationMinutes === after.durationMinutes) return;
-    // A changed place drops the duration entered by hand, so there is nothing to check.
-    if (before.placeId !== after.placeId || before.destinationId !== after.destinationId) return;
-    const trip = tripsRef.current?.find((t) => t.id === tripId);
-    if (!trip) return;
-    const days = trip.days.map((d) => (d.id === after.dayId ? { ...d, events: d.events.map((e) => (e.id === after.id ? after : e)) } : d));
-    const kept = keepAdjacentLegs(days, trip.legs);
-    if (kept.some((l) => l.manual && (l.fromEventId === after.id || l.toEventId === after.id))) setToast({ id: Date.now(), message: t("leg.manualCheck") });
-  }
-
-  async function handleUpdateEvent(tripId: string, eventId: string, input: UpdateEventInput) {
-    const trip = tripsRef.current?.find((t) => t.id === tripId);
-    const current = trip && allEvents(trip).find((e) => e.id === eventId);
-    if (trip && current && input.area === "archive" && current.holding !== "archive") {
-      // Declined: nothing is saved, and the panel is handed the Event as it is.
-      if (!(await confirmRemoval(trip, current, "archive"))) return current;
-    }
-    const n = beginSave(eventId);
-    const event = await updateEvent(tripId, eventId, input);
-    applySaved(tripId, event, n);
-    remindManualLegs(tripId, current, event);
-    void refreshLegs(tripId);
-    if (input.area === "archive" && current?.holding !== "archive") showArchived();
-    return event;
-  }
-
-  // Puts the opening-hours choice the server answered into the Event as it is on screen now, without
-  // the save counter: a slower answer must not drop a newer save of the same Event, nor be dropped by
-  // it. Only while the Event still has the place the answer is for.
-  function applyOpeningHoursChoice(tripId: string, answer: Event) {
-    const patch = (e: Event) => (e.placeId === answer.placeId ? { ...e, openingHoursOn: answer.openingHoursOn } : e);
-    setTripAreas(tripId, (areas) => {
-      const current = [...areas.days.flatMap((d) => d.events), ...areas.backlog, ...areas.archive].find((e) => e.id === answer.id);
-      return current ? upsertEvent(areas, patch(current)) : areas;
-    });
-    const last = confirmed.current.get(answer.id);
-    if (last) confirmed.current.set(answer.id, patch(last));
-  }
-
-  // Opening hours are turned on and off at once, apart from the panel's Save.
-  async function handleTurnOnHours(tripId: string, eventId: string) {
-    const { event, hours } = await turnOnOpeningHours(tripId, eventId);
-    // The hours belong to the place the answer's Event has; the server leaves the choice off when the
-    // place changed in the meantime.
-    if (hours && event.openingHoursOn && event.placeId) rememberOpeningHours(event.placeId, hours);
-    applyOpeningHoursChoice(tripId, event);
-    return hours && event.openingHoursOn ? ("on" as const) : ("none" as const);
-  }
-
-  async function handleTurnOffHours(tripId: string, eventId: string) {
-    applyOpeningHoursChoice(tripId, await turnOffOpeningHours(tripId, eventId));
-  }
-
-  // Puts the image the server answered into the Event as it is on screen now, without the save
-  // counter, for the same reason as the opening-hours choice: it is separate from the other fields.
-  function applyImageChange(tripId: string, answer: Event) {
-    const patch = (e: Event) => ({ ...e, imageId: answer.imageId });
-    setTripAreas(tripId, (areas) => {
-      const current = [...areas.days.flatMap((d) => d.events), ...areas.backlog, ...areas.archive].find((e) => e.id === answer.id);
-      return current ? upsertEvent(areas, patch(current)) : areas;
-    });
-    const last = confirmed.current.get(answer.id);
-    if (last) confirmed.current.set(answer.id, patch(last));
-  }
-
-  // An image is uploaded or removed by the panel's Save, after the other fields are saved.
-  async function handleChangeImage(tripId: string, eventId: string, change: { file: File } | "remove") {
-    const answer = change === "remove" ? await removeEventImage(tripId, eventId) : await uploadEventImage(tripId, eventId, change.file);
-    applyImageChange(tripId, answer);
-    return answer;
-  }
-
-  const deleting = useRef(new Set<string>());
-
-  async function handleDeleteEvent(tripId: string, event: Event) {
-    const trip = tripsRef.current?.find((t) => t.id === tripId);
-    // A second press while the first delete is still running does nothing.
-    if (!trip || deleting.current.has(event.id)) return;
-    deleting.current.add(event.id);
-    try {
-      await removeConfirmedEvent(trip, event);
-    } finally {
-      deleting.current.delete(event.id);
-    }
-  }
-
-  async function removeConfirmedEvent(trip: Trip, event: Event) {
-    const tripId = trip.id;
-    if (!(await confirmRemoval(trip, event, "delete"))) return;
-    setSaveError(undefined);
-    // Older saves of this Event still in flight must not put it back on the board.
-    beginSave(event.id);
-    let deleted: DeletedEvent;
-    try {
-      deleted = await deleteEvent(tripId, event.id);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t("event.deleteFailed"));
-      return;
-    }
-    setTripAreas(tripId, (areas) => removeEvent(areas, event.id));
-    setTripTodos(tripId, (todos) => dropEventTodos(todos, event.id));
-    void refreshLegs(tripId);
-    if (selection && "eventId" in selection && selection.eventId === event.id) select(undefined, true);
-    setToast({ id: Date.now(), message: t("event.deleted", { title: event.title }), undo: () => undoDeleteEvent(tripId, deleted) });
-  }
-
-  async function undoDeleteEvent(tripId: string, deleted: DeletedEvent) {
-    setToast(undefined);
-    setSaveError(undefined);
-    try {
-      const event = await restoreEvent(tripId, deleted);
-      setTripAreas(tripId, (areas) => upsertEvent(areas, event));
-      void refreshLegs(tripId);
-      setTripTodos(tripId, (todos) => [...todos, ...deleted.todos]);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t("day.undoFailed"));
     }
   }
 
@@ -734,57 +585,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Changes only where and when an Event is, whatever else changed meanwhile.
-  function withMove(areas: Areas, eventId: string, move: EventMove) {
-    const event = allEvents(areas).find((e) => e.id === eventId);
-    return event ? upsertEvent(areas, { ...event, ...move }) : areas;
-  }
-
-  // Dragging, resizing or moving to another area: show the result at once, and put the last saved
-  // place and time back if saving fails. The panel follows the Event by itself.
-  async function handleMove(tripId: string, eventId: string, move: EventMove) {
-    const current = tripsRef.current && allEvents(tripsRef.current.find((t) => t.id === tripId) ?? emptyAreas).find((e) => e.id === eventId);
-    if (!current) return;
-
-    // Archiving deletes the Event's Todos, so it asks first when there are any.
-    const trip = tripsRef.current?.find((t) => t.id === tripId);
-    if (trip && move.holding === "archive" && current.holding !== "archive" && !(await confirmRemoval(trip, current, "archive"))) {
-      return;
-    }
-
-    if (!confirmed.current.has(eventId)) confirmed.current.set(eventId, current);
-    const n = beginSave(eventId);
-    setSaveError(undefined);
-    // A place is a Day or a holding area, never both: show it whole before the server answers.
-    const shown: EventMove = move.holding ? { ...move, dayId: null } : move.dayId ? { ...move, holding: null } : move;
-    setTripAreas(tripId, (areas) => withMove(areas, eventId, shown));
-    const { dayId, holding, ...times } = move;
-    const patch: UpdateEventInput = { ...times, ...(holding ? { area: holding } : dayId ? { dayId } : {}) };
-    try {
-      const saved = await updateEvent(tripId, eventId, patch);
-      // A newer save of the same Event has taken over; it reminds about the Leg itself.
-      if (isLatestSave(eventId, n)) remindManualLegs(tripId, current, saved);
-      applySaved(tripId, saved, n);
-      void refreshLegs(tripId);
-      if (move.holding === "archive" && current.holding !== "archive") showArchived();
-    } catch (err) {
-      // A newer save has taken over; its own result decides what is shown.
-      if (!isLatestSave(eventId, n)) return;
-      const last = confirmed.current.get(eventId)!;
-      setTripAreas(tripId, (areas) =>
-        withMove(areas, eventId, {
-          startMinute: last.startMinute,
-          durationMinutes: last.durationMinutes,
-          dayId: last.dayId,
-          holding: last.holding,
-        }),
-      );
-      setSaveError(err instanceof Error ? err.message : t("event.moveFailed"));
-      // Legs dropped for the move that failed come back.
-      void refreshLegs(tripId);
-    }
-  }
-
   const currentTrip = trips && !chooser ? chooseTrip(trips, wantedTripId) : undefined;
   const currentTripId = currentTrip?.id;
 
@@ -815,7 +615,7 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
       const old = tripsRef.current?.find((trip) => trip.id === tripId);
       // What the server says now is what a failed move goes back to, and an older Legs answer is stale.
       dropStaleLegAnswers();
-      if (fresh) for (const e of allEvents(fresh)) confirmed.current.set(e.id, e);
+      if (fresh) confirmFromServer(fresh);
       const seen = new Map(old ? allEvents(old).map((e) => [e.id, JSON.stringify(e)]) : []);
       const changed = fresh ? allEvents(fresh).filter((e) => seen.get(e.id) !== JSON.stringify(e)).map((e) => e.id) : [];
       setTrips((current) => current && (fresh ? current.map((trip) => (trip.id === tripId ? fresh : trip)) : current.filter((trip) => trip.id !== tripId)));

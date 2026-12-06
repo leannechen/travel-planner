@@ -1,6 +1,6 @@
 import { MarkdownManager } from "@tiptap/markdown";
 import { describe, expect, it } from "vitest";
-import { markdownExtensions, startsWithOtherNumber } from "./markdown-extensions";
+import { markdownExtensions, startsWithOtherNumber } from "./markdownExtensions";
 
 // What the editor writes back after loading stored Markdown. The first edit rewrites the whole
 // Description, so anything lost here is lost for good.

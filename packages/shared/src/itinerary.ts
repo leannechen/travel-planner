@@ -1,5 +1,7 @@
-import { DEFAULT_DURATION_MINUTES, DEFAULT_START_MINUTE, MAX_AI_DAYS, MAX_AI_EVENTS_PER_DAY, MAX_AI_PLACE_LOOKUPS, MAX_DESCRIPTION_LENGTH, MAX_DURATION_MINUTES, MAX_PLACE_QUERY_LENGTH } from "./index";
-import type { AiEvent, AiItinerary, SeedEventInput } from "./index";
+import { DEFAULT_DURATION_MINUTES, DEFAULT_START_MINUTE, MAX_DESCRIPTION_LENGTH, MAX_DURATION_MINUTES } from "./schemas/event";
+import { MAX_AI_DAYS, MAX_AI_EVENTS_PER_DAY, MAX_AI_PLACE_LOOKUPS, type AiEvent, type AiItinerary } from "./schemas/generation";
+import { MAX_PLACE_QUERY_LENGTH } from "./schemas/place";
+import type { SeedEventInput } from "./schemas/seed";
 import type { TravelMode } from "./legs";
 import { SNAP_MINUTES } from "./time-layout";
 import { startDateSchema } from "./trip-dates";

@@ -1,4 +1,5 @@
-import type { Day, Event } from "./index";
+import type { Event } from "./schemas/event";
+import type { Day } from "./schemas/trip";
 
 // What the Map View draws (PRD §6): a marker for every Event place of the chosen Days, in the order
 // of the Day, and the Backlog's places as unscheduled markers. Pure, so the rules can be tested.

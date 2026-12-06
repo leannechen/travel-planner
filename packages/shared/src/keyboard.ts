@@ -4,7 +4,7 @@
 // Event is already in it (it then sits next to the Backlog).
 
 import type { Areas } from "./event-list";
-import type { Event } from "./index";
+import type { Event } from "./schemas/event";
 
 export type Direction = "up" | "down" | "left" | "right";
 

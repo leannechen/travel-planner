@@ -1,4 +1,6 @@
-import type { Day, Event, Todo } from "./index";
+import type { Event } from "./schemas/event";
+import type { Todo } from "./schemas/todo";
+import type { Day } from "./schemas/trip";
 
 export type TodoDeletionSummary = { count: number; byOthers: number };
 

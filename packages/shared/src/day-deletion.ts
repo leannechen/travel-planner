@@ -1,5 +1,6 @@
 import { lodgingAfterDelete, type Stay } from "./lodging-range";
-import type { Day, Event } from "./index";
+import type { Event } from "./schemas/event";
+import type { Day } from "./schemas/trip";
 
 export type StayChange = { event: Event; before: Stay; after: Stay };
 

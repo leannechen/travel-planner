@@ -1,6 +1,8 @@
-import { BACKUP_FORMAT, BACKUP_VERSION } from "./index";
+import type { TravelMode } from "./legs";
 import { orderNotes } from "./notes";
-import type { Backup, Event, SeedEventInput, SeedImage, TravelMode, Trip, TripSeedInput } from "./index";
+import type { Event } from "./schemas/event";
+import { BACKUP_FORMAT, BACKUP_VERSION, type Backup, type SeedEventInput, type SeedImage, type TripSeedInput } from "./schemas/seed";
+import type { Trip } from "./schemas/trip";
 
 // The backup of a Trip as the owner sees it. `images` has the uploaded image of each Event that has
 // one, by Event id. Todos keep their text and done state, Legs only their mode (an import calculates

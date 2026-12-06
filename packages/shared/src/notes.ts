@@ -1,4 +1,4 @@
-import type { Note } from "./index";
+import type { Note } from "./schemas/note";
 
 // The Notes panel list: pinned Notes first, then the rest; each group by most recent edit (PRD
 // §5.1). Notes edited at the same moment keep a fixed order (by id).

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Event } from "./index";
+import type { Event } from "./schemas/event";
 
 export const TRAVEL_MODES = ["drive", "transit", "walk"] as const;
 export const travelModeSchema = z.enum(TRAVEL_MODES);

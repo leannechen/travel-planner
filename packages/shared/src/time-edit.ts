@@ -1,7 +1,7 @@
 // Pure rules for changing an Event's time by dragging on the axis. Only the dragged Event changes
 // (ADR 0001). Times are minutes from 00:00; `bounds` is the axis range being shown.
 
-import { MAX_DURATION_MINUTES } from "./index";
+import { MAX_DURATION_MINUTES } from "./schemas/event";
 import { SNAP_MINUTES } from "./time-layout";
 
 export const MIN_DURATION_MINUTES = 15;

@@ -1,7 +1,7 @@
 import { parseTime } from "./time-layout";
 import { durationBetween } from "./transport";
-import { detailSchemas, DEFAULT_DURATION_MINUTES, DEFAULT_START_MINUTE, isHoldingArea, MAX_DURATION_MINUTES, MAX_NIGHTS, TRANSPORT_LABELS } from "./index";
-import type { CreateEventInput, Event, UpdateEventInput } from "./index";
+import { MAX_NIGHTS } from "./schemas/common";
+import { detailSchemas, DEFAULT_DURATION_MINUTES, DEFAULT_START_MINUTE, isHoldingArea, MAX_DURATION_MINUTES, TRANSPORT_LABELS, type CreateEventInput, type Event, type UpdateEventInput } from "./schemas/event";
 
 // What the edit panel holds as text. `arrival` is used for Transport events, where the duration
 // is derived from it; `duration` is used for the other kinds. `transportLabel` is "" for none.

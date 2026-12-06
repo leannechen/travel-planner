@@ -1,4 +1,5 @@
-import type { Day, Event } from "./index";
+import type { Event } from "./schemas/event";
+import type { Day } from "./schemas/trip";
 
 // Everything on the board: the Days and the two holding areas.
 export type Areas = { days: Day[]; backlog: Event[]; archive: Event[] };

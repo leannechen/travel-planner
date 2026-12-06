@@ -3,12 +3,12 @@ import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { getGeneration, getGenerations, listTrips } from "./api";
-import { createFakeAuth } from "./fakeAuth";
-import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test-helpers";
+import { getGeneration, getGenerations, listTrips } from "./api/api";
+import { createFakeAuth } from "./auth/fakeAuth";
+import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test/test-helpers";
 
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./api")>()),
+vi.mock("./api/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/api")>()),
   listTrips: vi.fn(),
   getMe: vi.fn(async () => ({ id: "me", guest: false })),
   listLegs: vi.fn(async () => []),

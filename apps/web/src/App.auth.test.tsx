@@ -4,15 +4,15 @@ import userEvent from "@testing-library/user-event";
 import type { Event } from "@travel-planner/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { listTrips, updateEvent } from "./api";
-import { authHooks, mergeGuest } from "./apiAuth";
-import type { AuthClient, StartResult } from "./authClient";
-import { createFakeAuth, type FakeAuth } from "./fakeAuth";
-import { forgetGuestId } from "./guest";
-import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test-helpers";
+import { listTrips, updateEvent } from "./api/api";
+import { authHooks, mergeGuest } from "./api/apiAuth";
+import type { AuthClient, StartResult } from "./auth/authClient";
+import { createFakeAuth, type FakeAuth } from "./auth/fakeAuth";
+import { forgetGuestId } from "./auth/guest";
+import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test/test-helpers";
 
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./api")>()),
+vi.mock("./api/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/api")>()),
   listTrips: vi.fn(),
   getMe: vi.fn(async () => ({ id: "me", guest: false })),
   listLegs: vi.fn(async () => []),
@@ -20,8 +20,8 @@ vi.mock("./api", async (importOriginal) => ({
   getPlaces: vi.fn(async () => []),
   updateEvent: vi.fn(),
 }));
-vi.mock("./apiAuth", async (importOriginal) => ({ ...(await importOriginal<typeof import("./apiAuth")>()), mergeGuest: vi.fn() }));
-vi.mock("./MarkdownEditor", () => ({
+vi.mock("./api/apiAuth", async (importOriginal) => ({ ...(await importOriginal<typeof import("./api/apiAuth")>()), mergeGuest: vi.fn() }));
+vi.mock("./notes/MarkdownEditor", () => ({
   MarkdownEditor: ({ label }: { label: string }) => <textarea aria-label={label} />,
 }));
 

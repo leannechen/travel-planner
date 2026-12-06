@@ -2,14 +2,14 @@
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { listTrips } from "./api";
-import { createFakeAuth } from "./fakeAuth";
-import { forgetGuestId } from "./guest";
-import { setLiveSocketFactory } from "./live";
-import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test-helpers";
+import { listTrips } from "./api/api";
+import { createFakeAuth } from "./auth/fakeAuth";
+import { forgetGuestId } from "./auth/guest";
+import { setLiveSocketFactory } from "./live/live";
+import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test/test-helpers";
 
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./api")>()),
+vi.mock("./api/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/api")>()),
   listTrips: vi.fn(),
   getMe: vi.fn(async () => ({ id: "me", guest: false })),
   listLegs: vi.fn(async () => []),
@@ -102,7 +102,7 @@ describe("live collaboration in the workspace", () => {
   });
 
   it("ignores a change that this page made itself", async () => {
-    const { clientId } = await import("./api");
+    const { clientId } = await import("./api/api");
     const socket = await openTrip();
 
     socket.tell({ type: "changed", origin: clientId });

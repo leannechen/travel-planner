@@ -4,11 +4,11 @@ import userEvent from "@testing-library/user-event";
 import type { Event, Leg } from "@travel-planner/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { listLegs, listTrips, updateEvent } from "./api";
-import { makeDay, makeEvent, makeTrip, renderApp, setPhone } from "./test-helpers";
+import { listLegs, listTrips, updateEvent } from "./api/api";
+import { makeDay, makeEvent, makeTrip, renderApp, setPhone } from "./test/test-helpers";
 
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./api")>()),
+vi.mock("./api/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/api")>()),
   listTrips: vi.fn(),
   getMe: vi.fn(async () => ({ id: "me" })),
   listLegs: vi.fn(),

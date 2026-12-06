@@ -3,14 +3,14 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { getEventImage, getPlacePhoto, getSharedTrip } from "./api";
-import { createFakeAuth } from "./fakeAuth";
-import { forgetGuestId } from "./guest";
-import { setLiveSocketFactory } from "./live";
-import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test-helpers";
+import { getEventImage, getPlacePhoto, getSharedTrip } from "./api/api";
+import { createFakeAuth } from "./auth/fakeAuth";
+import { forgetGuestId } from "./auth/guest";
+import { setLiveSocketFactory } from "./live/live";
+import { makeDay, makeEvent, makeTrip, memoryStore, renderApp, setPhone } from "./test/test-helpers";
 
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./api")>()),
+vi.mock("./api/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/api")>()),
   getSharedTrip: vi.fn(),
   getEventImage: vi.fn(async () => new Blob(["x"], { type: "image/png" })),
   getPlacePhoto: vi.fn(async () => ({ photoUri: "https://photos.example/fushimi.jpg", authors: [{ name: "Ann", uri: "https://maps.google.com/contrib/1" }], mapsUri: "https://maps.example/p" })),

@@ -1,9 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { AuthProvider } from "./AuthProvider";
-import { authFromEnv } from "./authConfig";
-import { PreferencesProvider } from "./preferences";
+import { AuthProvider } from "./auth/AuthProvider";
+import { authFromEnv } from "./auth/authConfig";
+import { PreferencesProvider } from "./i18n/preferences";
 import "./styles.css";
 
 const auth = authFromEnv();

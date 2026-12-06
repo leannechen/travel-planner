@@ -3,13 +3,13 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { acceptInvitation, ApiError, getInvitationPreview, listTrips, resendVerification } from "./api";
-import { createFakeAuth, type FakeAuth } from "./fakeAuth";
-import { forgetGuestId } from "./guest";
-import { makeTrip, memoryStore, renderApp, setPhone } from "./test-helpers";
+import { acceptInvitation, ApiError, getInvitationPreview, listTrips, resendVerification } from "./api/api";
+import { createFakeAuth, type FakeAuth } from "./auth/fakeAuth";
+import { forgetGuestId } from "./auth/guest";
+import { makeTrip, memoryStore, renderApp, setPhone } from "./test/test-helpers";
 
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./api")>()),
+vi.mock("./api/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/api")>()),
   listTrips: vi.fn(),
   getMe: vi.fn(async () => ({ id: "me", guest: false })),
   listLegs: vi.fn(async () => []),

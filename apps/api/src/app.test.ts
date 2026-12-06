@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { trips, users, days, events, places as placesTable } from "./db/schema";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestApp } from "../test/test-app";
-import { fakePlaceProvider, PlaceProviderError } from "./places";
+import { fakePlaceProvider, PlaceProviderError } from "./places/places";
 
 let app: Awaited<ReturnType<typeof startTestApp>>;
 

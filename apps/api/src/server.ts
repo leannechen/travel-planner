@@ -1,11 +1,11 @@
 import { createApp } from "./app";
-import { listenLive } from "./live";
-import { authSettingsFromEnv, verifierFromEnv } from "./auth";
+import { listenLive } from "./sharing/live";
+import { authSettingsFromEnv, verifierFromEnv } from "./auth/auth";
 import { createDb, runMigrations } from "./db/client";
-import { failInterruptedGenerations } from "./generations";
-import { pruneGuests } from "./guests";
-import { imageStoreFromEnv } from "./images";
-import { pruneUsage } from "./usage";
+import { failInterruptedGenerations } from "./generation/generations";
+import { pruneGuests } from "./auth/guests";
+import { imageStoreFromEnv } from "./events/images";
+import { pruneUsage } from "./quota/usage";
 
 const port = Number(process.env.PORT ?? 3001);
 const databaseUrl = process.env.DATABASE_URL;

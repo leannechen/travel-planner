@@ -36,21 +36,21 @@ import express from "express";
 import { z, ZodError } from "zod";
 import type { Db } from "./db/client";
 import { users } from "./db/schema";
-import { acceptInvitation, getSharing, identityAdminFromEnv, IdentityAdminError, inviteEditor, logInvitationMailer, ownsTrip, previewInvitation, removeEditor, revokeInvitation, setShareLink, type IdentityAdmin, type InvitationMailer } from "./sharing";
-import { authenticate, GUEST_HEADER, mergeGuest, verifierFromEnv, type TokenVerifier } from "./auth";
-import { createLiveHub } from "./live";
-import { createLeg, deleteLeg, isProviderError, listLegs, setLegDuration, setLegMode, syncLegs, type LegDeps } from "./legs";
-import { hasUserRoom, LimitReached } from "./limits";
-import { exportBackup } from "./backup";
-import { openSampleTrip } from "./sample-trip";
-import { seedLookupCost, SeedImageError, SeedImageLimitError, writeTripSeed } from "./trip-seed";
-import { clientAddress, giveBackUsage, meteredPlaces, meteredRoutes, remainingUsage, takeUsage, UsageLimitError, type Caller } from "./usage";
-import { generationsSummary, getGeneration, startGeneration } from "./generations";
-import type { ItineraryGenerator } from "./itinerary-generator";
-import { itineraryGeneratorFromEnv } from "./openai-generator";
-import { fetchOpeningHours, getOpeningHours, getPlacePhoto, getPlaces, PlaceProviderError, placeProviderFromEnv, searchPlaces, type PlaceProvider } from "./places";
-import { imageStoreFromEnv, prepareImage, type ImageStore } from "./images";
-import { routeProviderFromEnv, type RouteProvider } from "./routes";
+import { acceptInvitation, getSharing, identityAdminFromEnv, IdentityAdminError, inviteEditor, logInvitationMailer, ownsTrip, previewInvitation, removeEditor, revokeInvitation, setShareLink, type IdentityAdmin, type InvitationMailer } from "./sharing/sharing";
+import { authenticate, GUEST_HEADER, mergeGuest, verifierFromEnv, type TokenVerifier } from "./auth/auth";
+import { createLiveHub } from "./sharing/live";
+import { createLeg, deleteLeg, isProviderError, listLegs, setLegDuration, setLegMode, syncLegs, type LegDeps } from "./legs/legs";
+import { hasUserRoom, LimitReached } from "./quota/limits";
+import { exportBackup } from "./backup/backup";
+import { openSampleTrip } from "./generation/sample-trip";
+import { seedLookupCost, SeedImageError, SeedImageLimitError, writeTripSeed } from "./generation/trip-seed";
+import { clientAddress, giveBackUsage, meteredPlaces, meteredRoutes, remainingUsage, takeUsage, UsageLimitError, type Caller } from "./quota/usage";
+import { generationsSummary, getGeneration, startGeneration } from "./generation/generations";
+import type { ItineraryGenerator } from "./generation/itinerary-generator";
+import { itineraryGeneratorFromEnv } from "./generation/openai-generator";
+import { fetchOpeningHours, getOpeningHours, getPlacePhoto, getPlaces, PlaceProviderError, placeProviderFromEnv, searchPlaces, type PlaceProvider } from "./places/places";
+import { imageStoreFromEnv, prepareImage, type ImageStore } from "./events/images";
+import { routeProviderFromEnv, type RouteProvider } from "./legs/route-provider";
 import { serveWeb } from "./web";
 import {
   addEvent,
@@ -84,7 +84,7 @@ import {
   updateTrip,
   deleteTrip,
   updateTodo,
-} from "./trips";
+} from "./trips/trips";
 
 const IMPORT_PATH = "/api/trips/import";
 

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "./app";
-import { fakeTokenVerifier } from "./auth";
+import { fakeTokenVerifier } from "./auth/auth";
 import { createDb } from "./db/client";
 import { TEST_DATABASE_URL } from "../test/global-setup";
 

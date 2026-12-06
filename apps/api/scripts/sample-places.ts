@@ -1,7 +1,7 @@
 // Lists what the place provider finds for each place of the sample Trip, so the ids kept in
-// src/sample-trip.ts can be checked by eye. Run: npm run sample-places -w @travel-planner/api
-import { SAMPLE_PLACES } from "../src/sample-trip";
-import { placeProviderFromEnv } from "../src/places";
+// src/generation/sample-trip.ts can be checked by eye. Run: npm run sample-places -w @travel-planner/api
+import { SAMPLE_PLACES } from "../src/generation/sample-trip";
+import { placeProviderFromEnv } from "../src/places/places";
 
 const provider = placeProviderFromEnv();
 for (const [key, { name }] of Object.entries(SAMPLE_PLACES)) {

@@ -1,6 +1,6 @@
 # Operations: the places of the sample Trip
 
-The sample Trip (`apps/api/src/sample-trip.ts`) keeps a Google place id for each of its places in
+The sample Trip (`apps/api/src/generation/sample-trip.ts`) keeps a Google place id for each of its places in
 `SAMPLE_PLACES`. Opening a sample copy uses the pinned id when the provider knows it, and searches
 by the place's name when it does not (the fake provider, or an id Google no longer knows).
 

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApp, testToken } from "../../test/test-app";
 import sharp from "sharp";
 import { prepareImage } from "../events/images";
-import { setEventImage } from "../trips/trips";
+import { setEventImage } from "../events/event-images.service";
 import { authSettingsFromEnv, jwtVerifier, mergeGuest, TokenRejected, verifierFromEnv } from "./auth";
 import { eventImages, trips, users } from "../db/schema";
 

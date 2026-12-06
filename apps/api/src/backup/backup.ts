@@ -3,7 +3,7 @@ import { inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { eventImages } from "../db/schema";
 import type { ImageStore } from "../events/images";
-import { listTrips } from "../trips/trips";
+import { listTrips } from "../trips/trips.service";
 
 // The full backup of a Trip (PRD §9) for its Owner or an Editor, or undefined when the Trip is not
 // theirs. The uploaded images are read from the store and carried in the file.

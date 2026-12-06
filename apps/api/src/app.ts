@@ -52,39 +52,14 @@ import { fetchOpeningHours, getOpeningHours, getPlacePhoto, getPlaces, PlaceProv
 import { imageStoreFromEnv, prepareImage, type ImageStore } from "./events/images";
 import { routeProviderFromEnv, type RouteProvider } from "./legs/route-provider";
 import { serveWeb } from "./web";
-import {
-  addEvent,
-  addHeldEvent,
-  addNote,
-  addTodo,
-  createTrip,
-  deleteDay,
-  deleteEvent,
-  deleteNote,
-  deleteTodo,
-  findEventImage,
-  findEventPlace,
-  findSharedEventImage,
-  findSharedEventPlace,
-  removeEventImage,
-  setEventImage,
-  getSharedTrip,
-  sharedPlaceIds,
-  insertDay,
-  listTrips,
-  ownPlaceIds,
-  canEditTrip,
-  reorderDays,
-  restoreDay,
-  restoreEvent,
-  restoreNote,
-  setOpeningHours,
-  updateEvent,
-  updateNote,
-  updateTrip,
-  deleteTrip,
-  updateTodo,
-} from "./trips/trips";
+import { canEditTrip } from "./trips/access";
+import { createTrip, deleteTrip, listTrips, updateTrip } from "./trips/trips.service";
+import { deleteDay, insertDay, reorderDays, restoreDay } from "./trips/days.service";
+import { addEvent, addHeldEvent, deleteEvent, findEventPlace, ownPlaceIds, restoreEvent, setOpeningHours, updateEvent } from "./events/events.service";
+import { findEventImage, removeEventImage, setEventImage } from "./events/event-images.service";
+import { addTodo, deleteTodo, updateTodo } from "./todos/todos.service";
+import { addNote, deleteNote, restoreNote, updateNote } from "./notes/notes.service";
+import { findSharedEventImage, findSharedEventPlace, getSharedTrip, sharedPlaceIds } from "./sharing/shared-trip.service";
 
 const IMPORT_PATH = "/api/trips/import";
 

@@ -6,7 +6,7 @@ import { startTestApp } from "../../test/test-app";
 import { GUEST_HEADER } from "../auth/auth";
 import { prepareImage } from "./images";
 import { eventImages, events as eventsTable, trips as tripsTable, tripMembers } from "../db/schema";
-import { setEventImage } from "../trips/trips";
+import { setEventImage } from "./event-images.service";
 import { takeUsage } from "../quota/usage";
 
 let app: Awaited<ReturnType<typeof startTestApp>>;

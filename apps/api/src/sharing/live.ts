@@ -6,7 +6,8 @@ import { WebSocket, WebSocketServer } from "ws";
 import { resolveCaller, type TokenVerifier } from "../auth/auth";
 import type { Db } from "../db/client";
 import { users } from "../db/schema";
-import { canEditTrip, sharedTripId } from "../trips/trips";
+import { canEditTrip } from "../trips/access";
+import { sharedTripId } from "./shared-trip.service";
 
 export const LIVE_PATH = "/api/live";
 const HELLO_TIMEOUT_MS = 5000;

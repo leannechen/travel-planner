@@ -1,16 +1,10 @@
 import {
   DEFAULT_TRIP_DAYS,
-  adjacentDayId,
   allEvents,
-  axisRange,
   DEFAULT_DURATION_MINUTES,
   DEFAULT_START_MINUTE,
   isHoldingArea,
-  moveEvent,
   keepAdjacentLegs,
-  neighbour,
-  SNAP_MINUTES,
-  type Direction,
   type Areas,
 } from "@travel-planner/shared";
 import type { CreateTripInput, Day, Event, EventFields, Generation, Trip } from "@travel-planner/shared";
@@ -41,6 +35,7 @@ import { useIsPhone } from "./ui/phone";
 import { useLegs } from "./legs/useLegs";
 import { EventPanel } from "./events/EventPanel";
 import { RemovalDialog, useRemovalConfirmation } from "./events/removalConfirmation";
+import type { Selection } from "./events/selection";
 import { useEventEditing } from "./events/useEventEditing";
 import { TripSettingsDialog, type SettingsChanges } from "./trips/TripSettingsDialog";
 import { tripStartDate } from "./trips/tripDates";
@@ -61,14 +56,7 @@ import { DeleteTripDialog } from "./trips/DeleteTripDialog";
 import { backupFileName, saveTextFile } from "./trips/backupFile";
 import { useTripGeneration } from "./generation/tripGeneration";
 import { TripCard, type Toasted } from "./trips/TripCard";
-
-// `dayId` is a Day id, or "backlog" or "archive" for an Event outside any Day.
-type Draft = { dayId: string; startMinute: number; durationMinutes: number; kind?: Event["kind"] };
-
-// What the Event panel shows: an existing Event, or a new Event that is not saved yet.
-// `quiet`: chosen with the keyboard, so the panel must not take the focus.
-// `restored`: the typed fields kept across a login redirect, for the panel to start with.
-type Selection = { tripId: string; eventId: string; quiet?: boolean; restored?: EventFields } | { tripId: string; draft: Draft; restored?: EventFields };
+import { useWorkspaceKeys } from "./trips/useWorkspaceKeys";
 
 // Where the user is heading when leaving the panel: another selection, or another Trip.
 type Heading = Selection | { switchTo: string } | { goHome: true };
@@ -420,8 +408,6 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     }
   }
 
-  // The Trip the keyboard works on: the one shown.
-
   // Ctrl+Alt+N opens or closes the Notes panel from anywhere. (Browsers keep Ctrl+Shift+N, and
   // Alt+Shift switches the input language on Windows.)
   function notesShortcut() {
@@ -430,160 +416,20 @@ function Workspace({ joinedMessage }: { joinedMessage?: string }) {
     if (target) notes.toggleNotes(target.id);
   }
 
-  // Selecting with the arrow keys moves the focus to the card too, without opening the panel's
-  // fields, so the next arrow key still works.
-  function selectByKey(tripId: string, eventId: string) {
-    select({ tripId, eventId, quiet: true });
-    setTimeout(() => {
-      const element = document.querySelector<HTMLElement>(
-        `[data-event-id="${eventId}"]`,
-      );
-      (element?.matches("button")
-        ? element
-        : element?.querySelector("button")
-      )?.focus();
-    }, 0);
-  }
-
-  const ARROWS: Record<string, Direction> = {
-    ArrowUp: "up",
-    ArrowDown: "down",
-    ArrowLeft: "left",
-    ArrowRight: "right",
-  };
-
-  // Single keys work only when no text field has focus and no dialog is open (PRD §13).
-  function handleKey(e: KeyboardEvent) {
-    if (e.defaultPrevented || expired) return;
-    if (
-      e.code === "KeyN" &&
-      e.ctrlKey &&
-      e.altKey &&
-      !e.shiftKey &&
-      !e.metaKey
-    ) {
-      e.preventDefault();
-      return notesShortcut();
-    }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const target = e.target instanceof HTMLElement ? e.target : undefined;
-    if (
-      target?.closest("input, textarea, select, [contenteditable], .notes-panel, .event-panel, .leg-popover") ||
-      document.querySelector("dialog[open], .event-panel.expanded")
-    )
-      return;
-    if (e.key === "?") {
-      e.preventDefault();
-      return setSheetOpen(true);
-    }
-    const trip = currentTrip;
-    if (!trip) return;
-    const current =
-      selection && "eventId" in selection && selection.tripId === trip.id
-        ? allEvents(trip).find((ev) => ev.id === selection.eventId)
-        : undefined;
-    const handled = () => e.preventDefault();
-
-    if (e.key === "Escape") {
-      if (selection) select(undefined);
-      return;
-    }
-    if (e.key in ARROWS) {
-      const direction = ARROWS[e.key]!;
-      if (!e.shiftKey) {
-        const next = neighbour(trip, current?.id, direction);
-        if (next) {
-          handled();
-          if (next.id !== current?.id) selectByKey(trip.id, next.id);
-        }
-        return;
-      }
-      // Shift+arrow changes the selected Event: its time (up, down) or its Day (left, right).
-      if (!current?.dayId || current.kind === "lodging") return;
-      handled();
-      if (direction === "up" || direction === "down") {
-        const range = axisRange(
-          trip.days.flatMap((d) =>
-            d.events.filter((ev) => ev.kind !== "lodging"),
-          ),
-        );
-        const { startMinute } = moveEvent(
-          current,
-          direction === "up" ? -SNAP_MINUTES : SNAP_MINUTES,
-          range,
-        );
-        if (startMinute !== current.startMinute)
-          void handleMove(trip.id, current.id, { startMinute });
-      } else {
-        const dayId = adjacentDayId(
-          trip,
-          current.dayId,
-          direction === "left" ? -1 : 1,
-        );
-        if (dayId) void handleMove(trip.id, current.id, { dayId });
-      }
-      return;
-    }
-    if (e.shiftKey) return;
-    // Enter on a focused button keeps its own meaning, except on an Event card.
-    if (e.key === "Enter") {
-      // Only the selected Event's own card is taken over; other buttons keep their click.
-      const own = target?.closest("[data-event-id]")?.getAttribute("data-event-id") === current?.id && !target?.closest(".holding-action");
-      if (!current || (target?.closest("button, a, summary") && !own)) return;
-      handled();
-      return document
-        .querySelector<HTMLInputElement>('.event-panel [data-field="title"]')
-        ?.focus();
-    }
-    // Holding a key down must not repeat a create or a delete.
-    if (e.repeat && (e.key === "Delete" || e.key === "Backspace" || e.code === "KeyN" || e.code === "KeyB")) return;
-    if (e.key === "Delete" || e.key === "Backspace") {
-      if (!current) return;
-      handled();
-      return void handleDeleteEvent(trip.id, current);
-    }
-    if (e.code === "KeyN") {
-      // A focused Day header names the Day; else the selection's Day.
-      const dayId =
-        target?.closest<HTMLElement>(".day-head[data-day-id]")?.dataset.dayId ??
-        current?.dayId ??
-        (selection &&
-        "draft" in selection &&
-        !isHoldingArea(selection.draft.dayId)
-          ? selection.draft.dayId
-          : trip.days[0]?.id);
-      if (!dayId) return;
-      handled();
-      select({
-        tripId: trip.id,
-        draft: {
-          dayId,
-          startMinute: DEFAULT_START_MINUTE,
-          durationMinutes: DEFAULT_DURATION_MINUTES,
-        },
-      });
-    } else if (e.code === "KeyB") {
-      handled();
-      select({
-        tripId: trip.id,
-        draft: {
-          dayId: "backlog",
-          startMinute: DEFAULT_START_MINUTE,
-          durationMinutes: DEFAULT_DURATION_MINUTES,
-        },
-      });
-    }
-  }
-  const keyHandler = useRef(handleKey);
-  keyHandler.current = handleKey;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => keyHandler.current(e);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const currentTrip = trips && !chooser ? chooseTrip(trips, wantedTripId) : undefined;
   const currentTripId = currentTrip?.id;
+
+  // The keyboard works on the Trip shown (PRD §13).
+  useWorkspaceKeys({
+    expired,
+    trip: currentTrip,
+    selection,
+    select,
+    onNotesShortcut: notesShortcut,
+    onShowShortcuts: () => setSheetOpen(true),
+    handleMove,
+    handleDeleteEvent,
+  });
 
   const { people, changedIds } = useLiveTrip({
     tripId: currentTripId,

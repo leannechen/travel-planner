@@ -5,8 +5,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  # One root package-lock.json covers every workspace. Minor and patch bumps of dev dependencies
-  # arrive as a single PR; major versions and production dependencies get their own PR.
+  # One root package-lock.json covers every workspace. All minor and patch bumps arrive as a single PR;
+  # major versions get their own PR.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -16,8 +16,7 @@ updates:
       dnd-kit:
         patterns:
           - "@dnd-kit/*"
-      dev-dependencies:
-        dependency-type: development
+      minor-and-patch:
         update-types:
           - minor
           - patch

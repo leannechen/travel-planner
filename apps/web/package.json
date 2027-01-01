@@ -22,7 +22,7 @@
     "@tiptap/extension-table": "3.31.3",
     "@tiptap/markdown": "3.35.3",
     "@tiptap/pm": "3.31.3",
-    "@tiptap/react": "3.31.3",
+    "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "3.31.3",
     "lucide-react": "1.96.0",
     "react": "^19.3.1",

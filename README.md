@@ -1,6 +1,23 @@
 # Travel Planner
 
-A web app for planning trips on a time axis. Product rules: [`docs/PRD.md`](docs/PRD.md). Vocabulary: [`CONTEXT.md`](CONTEXT.md). Build order and status: [`docs/implementation-plan.md`](docs/implementation-plan.md).
+A trip planner that puts every event on one time axis per day, with AI itinerary generation, live co-editing and real travel times.
+
+**[Live demo](https://ideal-travel-planner.fly.dev/)**
+
+![Desktop workspace: a backlog of ideas, day-by-day schedule columns with travel times, and trip todos](docs/images/01-desktop-workspace.png)
+
+<table>
+  <tr>
+    <td width="20%" valign="top">
+      <img src="docs/images/02-phone-workspace.png" alt="Phone layout showing one day's schedule, with the backlog, archive and todos in a bottom sheet">
+    </td>
+    <td width="80%" valign="top">
+      <img src="docs/images/06-map-view.png" alt="Map view with numbered stops for each day and an event's details panel open">
+    </td>
+  </tr>
+</table>
+
+Product rules: [`docs/PRD.md`](docs/PRD.md). Vocabulary: [`CONTEXT.md`](CONTEXT.md). Build order and status: [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Development
 

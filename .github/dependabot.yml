@@ -12,6 +12,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # These packages pin each other's versions; bumping one alone installs duplicate copies and breaks typecheck.
+      dnd-kit:
+        patterns:
+          - "@dnd-kit/*"
       dev-dependencies:
         dependency-type: development
         update-types:

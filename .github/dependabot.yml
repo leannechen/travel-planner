@@ -11,6 +11,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Wait before proposing fresh releases (they get yanked or re-patched); security updates are not delayed.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     groups:
       # These packages pin each other's versions; bumping one alone installs duplicate copies and breaks typecheck.
       dnd-kit:
